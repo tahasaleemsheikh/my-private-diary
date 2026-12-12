@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // For GitHub Pages set BASE_PATH=/<repo-name>/ when building.
 const base = process.env.BASE_PATH ?? '/';
+// Where the sync server runs during `npm run dev` (the app calls /api/... and Vite forwards it).
+const devApi = process.env.DEV_API_URL ?? 'http://localhost:8787';
 
 export default defineConfig({
   base,
@@ -33,13 +35,28 @@ export default defineConfig({
           { name: 'Add expense', short_name: 'Expense', url: base + '#/expense/new' },
           { name: 'New note', short_name: 'Note', url: base + '#/note/new' },
         ],
+        // "Share" from other Android apps straight into a new diary entry.
+        share_target: {
+          action: base,
+          method: 'GET',
+          params: { title: 'share_title', text: 'share_text', url: 'share_url' },
+        },
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         cleanupOutdatedCaches: true,
+        // Push notifications (daily writing reminder) are handled here.
+        importScripts: ['push-sw.js'],
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
-  server: { port: 5173 },
-  preview: { port: 4173 },
+  server: {
+    port: 5173,
+    proxy: { '/api': { target: devApi, changeOrigin: true } },
+  },
+  preview: {
+    port: 4173,
+    proxy: { '/api': { target: devApi, changeOrigin: true } },
+  },
 });

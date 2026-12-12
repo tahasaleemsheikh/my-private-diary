@@ -14,6 +14,27 @@ export interface PhotoRef {
   h: number;
 }
 
+export interface AudioRef {
+  id: string;
+  /** Length in seconds */
+  duration: number;
+  mime: string;
+}
+
+export interface Place {
+  lat: number;
+  lon: number;
+  /** e.g. "Lahore, Pakistan" */
+  name?: string;
+}
+
+export interface Weather {
+  tempC: number;
+  /** WMO weather code (Open-Meteo) */
+  code: number;
+  label: string;
+}
+
 export interface Entry extends BaseRecord {
   kind: 'entry';
   journalId: string;
@@ -27,6 +48,10 @@ export interface Entry extends BaseRecord {
   tags: string[];
   photos: PhotoRef[];
   favorite: boolean;
+  /** Voice notes (optional; older entries do not have it). */
+  audio?: AudioRef[];
+  place?: Place | null;
+  weather?: Weather | null;
 }
 
 export interface Journal extends BaseRecord {
@@ -48,6 +73,49 @@ export interface Expense extends BaseRecord {
   note: string;
   method: PayMethod | null;
   recurringId?: string | null;
+  /** Wallet / account the money came from or went to. */
+  walletId?: string | null;
+  /** Receipt photos */
+  photos?: PhotoRef[];
+}
+
+/** A place money is kept: cash, a bank account, a mobile wallet, a card. */
+export interface Wallet extends BaseRecord {
+  kind: 'wallet';
+  name: string;
+  emoji: string;
+  /** Balance (minor units) before the first transaction recorded in the app. */
+  openingBalance: number;
+  archived: boolean;
+}
+
+/** Money moved between two wallets. Not counted as spending or income. */
+export interface Transfer extends BaseRecord {
+  kind: 'transfer';
+  fromWalletId: string;
+  toWalletId: string;
+  amount: number;
+  date: string;
+  note: string;
+}
+
+export interface GoalContribution {
+  id: string;
+  date: string;
+  /** Minor units; negative = withdrawal */
+  amount: number;
+}
+
+/** A savings goal, e.g. "New bike". */
+export interface Goal extends BaseRecord {
+  kind: 'goal';
+  name: string;
+  emoji: string;
+  target: number;
+  /** YYYY-MM-DD or null */
+  deadline: string | null;
+  contributions: GoalContribution[];
+  archived: boolean;
 }
 
 export interface Recurring extends BaseRecord {
@@ -112,7 +180,13 @@ export interface Settings extends BaseRecord {
   categoryBudgets: Record<string, number>;
   /** Hide money amounts on the home screen (privacy when others can see). */
   hideAmounts: boolean;
+  /** Daily writing reminder (delivered by the sync server as a push notification). */
+  reminder?: { enabled: boolean; time: string; days: number[] } | null;
+  /** Default wallet for new expenses. */
+  defaultWalletId?: string | null;
+  /** Show bills due in the next N days on Home (0 = off). */
+  billsAheadDays?: number;
 }
 
-export type AnyRecord = Entry | Journal | Expense | Recurring | Note | Settings;
+export type AnyRecord = Entry | Journal | Expense | Recurring | Note | Settings | Wallet | Transfer | Goal;
 export type Kind = AnyRecord['kind'];

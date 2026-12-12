@@ -1,0 +1,33 @@
+{
+  "name": "my-private-diary-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Zero-knowledge sync server for My Private Diary",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "vapid": "node scripts/vapid.ts",
+    "codes": "node scripts/codes.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1",
+    "pg": "^8.23.1",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/web-push": "^3.6.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

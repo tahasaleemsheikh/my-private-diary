@@ -132,7 +132,8 @@ describe('records', () => {
     await vault.putBlob('photo1', new TextEncoder().encode('secretphotobytes') as Uint8Array<ArrayBuffer>, 'image/jpeg');
     const rows = await db.getAll('records');
     expect(rows).toHaveLength(1);
-    expect(Object.keys(rows[0]).sort()).toEqual(['data', 'id', 'updatedAt']);
+    // Only the id, change time and "not yet synced" flag are readable; the rest is ciphertext.
+    expect(Object.keys(rows[0]).sort()).toEqual(['data', 'dirty', 'id', 'updatedAt']);
     expect(asText(rows[0].data!.ct)).not.toContain('mysupersecretword');
     expect(asText(rows[0].data!.ct)).not.toContain('Title');
     const blob = await db.get('blobs', 'photo1');

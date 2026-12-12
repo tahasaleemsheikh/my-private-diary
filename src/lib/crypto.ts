@@ -70,8 +70,57 @@ export async function deriveKey(secret: string, salt: Bytes, iterations: number)
   );
 }
 
+/** The data key stays extractable so it can be wrapped for the sync account or a fingerprint. */
 export function importDataKey(raw: Bytes): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+}
+
+export async function exportDataKey(key: CryptoKey): Promise<Bytes> {
+  return new Uint8Array(await crypto.subtle.exportKey('raw', key));
+}
+
+const EMPTY = new Uint8Array(0);
+
+/**
+ * Account key derivation (see shared/api.ts):
+ *   master  = PBKDF2-SHA256(secret, salt, iterations)
+ *   authKey = HKDF(master, "mpd-auth")  -> proves the password to the server
+ *   wrapKey = HKDF(master, "mpd-wrap")  -> encrypts the data key; never leaves the device
+ */
+export async function deriveAccountKeys(
+  secret: string,
+  salt: Bytes,
+  iterations: number,
+): Promise<{ authKey: Bytes; wrapKey: CryptoKey }> {
+  const base = await crypto.subtle.importKey('raw', utf8(secret.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const master = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base, 256),
+  );
+  const hk = await crypto.subtle.importKey('raw', master, 'HKDF', false, ['deriveBits', 'deriveKey']);
+  master.fill(0);
+  const authKey = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: EMPTY, info: utf8('mpd-auth') }, hk, 256),
+  );
+  const wrapKey = await crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: EMPTY, info: utf8('mpd-wrap') },
+    hk,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+  return { authKey, wrapKey };
+}
+
+/** An AES key from high-entropy material (e.g. a fingerprint/passkey PRF output). */
+export async function keyFromMaterial(material: Bytes, info: string): Promise<CryptoKey> {
+  const hk = await crypto.subtle.importKey('raw', material, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: EMPTY, info: utf8(info) },
+    hk,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
 }
 
 export async function seal(key: CryptoKey, plain: Bytes, aad?: string): Promise<Sealed> {

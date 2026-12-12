@@ -4,7 +4,18 @@ import { todayStr } from './dates';
 import { currencyDigits } from './money';
 import { DEFAULT_JOURNAL_ID, SETTINGS_ID, TRASH_DAYS, defaultJournal, defaultSettings } from './defaults';
 import { dueRecurring } from './recurring';
-import type { AnyRecord, Entry, Expense, Journal, Note, Recurring, Settings } from './types';
+import type { AnyRecord, Entry, Expense, Goal, Journal, Note, Recurring, Settings, Transfer, Wallet } from './types';
+
+/** Fired on window after anything is saved on this device (the sync engine listens). */
+export const CHANGED_EVENT = 'diary:changed';
+
+/** Encrypted files (photos with thumbnails, voice notes, receipts) that belong to a record. */
+export function blobIdsOf(r: AnyRecord): string[] {
+  const photos = r.kind === 'entry' ? r.photos : r.kind === 'expense' ? (r.photos ?? []) : [];
+  const ids = photos.flatMap((p) => [p.id, 'th_' + p.id]);
+  if (r.kind === 'entry') ids.push(...(r.audio ?? []).map((a) => a.id));
+  return ids;
+}
 import { Vault, openDiaryDB, type BackupFile, type DiaryDB, type MergeResult } from './vault';
 
 export type Status = 'loading' | 'welcome' | 'locked' | 'unlocked' | 'error';
@@ -22,6 +33,10 @@ export interface DiaryApi {
   /** Not deleted, pinned first then recently edited */
   notes: Note[];
   recurring: Recurring[];
+  wallets: Wallet[];
+  /** Newest first */
+  transfers: Transfer[];
+  goals: Goal[];
   /** Items in the trash, most recently deleted first */
   trash: AnyRecord[];
   get(id: string): AnyRecord | undefined;
@@ -38,6 +53,12 @@ export interface DiaryApi {
   /** Restores a backup into an empty device; the user then unlocks it. */
   restoreBackup(file: BackupFile): Promise<void>;
   mergeBackup(file: BackupFile, password: string): Promise<MergeResult>;
+  /** Opens an already-unlocked vault (sign-in on a new device, fingerprint unlock). */
+  openVault(vault: Vault): Promise<void>;
+  /** Re-reads everything from disk (after sync brought changes). */
+  reload(): Promise<void>;
+  /** The local database, also while locked (for fingerprint unlock, sync sign-in). */
+  getDb(): DiaryDB;
   lock(): Promise<void>;
 
   /** Saves (creates or updates) a record; sets updatedAt. */
@@ -143,7 +164,10 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
     return vaultRef.current;
   };
 
-  const notifyOtherTabs = () => channel.current?.postMessage('changed');
+  const notifyOtherTabs = () => {
+    channel.current?.postMessage('changed');
+    window.dispatchEvent(new Event(CHANGED_EVENT));
+  };
 
   /** Loads and decrypts everything, then does housekeeping (defaults, trash, recurring). */
   const open = useCallback(async (v: Vault, patch?: Partial<Settings>) => {
@@ -164,7 +188,7 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
     const cutoff = now - TRASH_DAYS * 86_400_000;
     const expired = [...map.values()].filter((r) => r.deletedAt && r.deletedAt < cutoff);
     if (expired.length) {
-      const photoIds = expired.flatMap((r) => (r.kind === 'entry' ? r.photos.flatMap((p) => [p.id, 'th_' + p.id]) : []));
+      const photoIds = expired.flatMap(blobIdsOf);
       await v.destroy(expired.map((r) => r.id));
       if (photoIds.length) await v.deleteBlobs(photoIds);
       for (const r of expired) map.delete(r.id);
@@ -299,6 +323,11 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
       .filter((r): r is Note => r.kind === 'note')
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
     const recurring = live.filter((r): r is Recurring => r.kind === 'recurring');
+    const wallets = live.filter((r): r is Wallet => r.kind === 'wallet').sort((a, b) => a.createdAt - b.createdAt);
+    const transfers = live
+      .filter((r): r is Transfer => r.kind === 'transfer')
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    const goals = live.filter((r): r is Goal => r.kind === 'goal').sort((a, b) => a.createdAt - b.createdAt);
     const trash = all.filter((r) => r.deletedAt).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
 
     return {
@@ -311,6 +340,9 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
       expenses,
       notes,
       recurring,
+      wallets,
+      transfers,
+      goals,
       trash,
       failedCount,
       get: (id) => recordsRef.current.get(id),
@@ -345,6 +377,12 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
         notifyOtherTabs();
         return result;
       },
+      async openVault(v) {
+        pendingVault.current = null;
+        await open(v);
+      },
+      reload,
+      getDb: db,
       lock,
       save,
       saveMany,
@@ -386,7 +424,7 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
       async deleteForever(ids) {
         const v = requireVault();
         const recs = ids.map((id) => recordsRef.current.get(id)).filter((r): r is AnyRecord => !!r);
-        const photoIds = recs.flatMap((r) => (r.kind === 'entry' ? r.photos.flatMap((p) => [p.id, 'th_' + p.id]) : []));
+        const photoIds = recs.flatMap(blobIdsOf);
         await v.destroy(ids);
         if (photoIds.length) await v.deleteBlobs(photoIds);
         setRecords((prev) => {

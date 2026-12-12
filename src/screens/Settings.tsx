@@ -20,6 +20,8 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { Cloud, Crown, Landmark, PiggyBank } from 'lucide-react';
+import { BiometricSettings } from '../components/BiometricUnlock';
 import { PasswordField, RecoveryKeyBox, recoveryKeyText } from '../components/PasswordField';
 import { EmptyState, Field, Modal, Segmented, Spinner, Switch, TopBar, useConfirm, useToast } from '../components/ui';
 import { WrongKeyError } from '../lib/crypto';
@@ -621,6 +623,16 @@ function MainSettings() {
           <NameField />
         </Section>
 
+        <Section title="Account & Premium">
+          <NavRow
+            icon={<Cloud size={20} />}
+            label="Account & sync"
+            description="Use your diary on phone and PC. End-to-end encrypted."
+            onClick={() => navigate('/account')}
+          />
+          <NavRow icon={<Crown size={20} />} label="Premium" onClick={() => navigate('/premium')} />
+        </Section>
+
         <Section title="Appearance">
           <ControlRow label="Theme">
             <Segmented
@@ -693,6 +705,7 @@ function MainSettings() {
               ))}
             </select>
           </ControlRow>
+          <BiometricSettings />
           <NavRow icon={<KeyRound size={20} />} label="Change password" onClick={() => setModal('password')} />
           <NavRow
             icon={<ShieldCheck size={20} />}
@@ -781,6 +794,13 @@ function MainSettings() {
             value={recurring.length || undefined}
             onClick={() => navigate('/recurring')}
           />
+          <NavRow
+            icon={<Landmark size={20} />}
+            label="Wallets & accounts"
+            description="Cash, bank, JazzCash… with balances and transfers."
+            onClick={() => navigate('/wallets')}
+          />
+          <NavRow icon={<PiggyBank size={20} />} label="Savings goals" onClick={() => navigate('/goals')} />
           <div className="list-row set-switch">
             <Switch
               label="Hide amounts on Home"

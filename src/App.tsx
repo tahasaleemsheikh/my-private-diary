@@ -16,6 +16,7 @@ import { APP_NAME } from './lib/defaults';
 import { navigate, useRoute, type Route } from './lib/router';
 import { useDiary } from './lib/store';
 import { Spinner } from './components/ui';
+import { SyncBadge } from './components/sync/SyncBadge';
 import LockScreen from './screens/LockScreen';
 import Home from './screens/Home';
 import Journal from './screens/Journal';
@@ -31,9 +32,13 @@ import Search from './screens/Search';
 import Settings from './screens/Settings';
 import Trash from './screens/Trash';
 import More from './screens/More';
+import Account from './screens/Account';
+import Premium from './screens/Premium';
+import Wallets from './screens/Wallets';
+import Goals from './screens/Goals';
 
 /** Screens where the bottom tab bar is hidden on phones (full-screen editing). */
-const FULLSCREEN = ['entry', 'expense', 'note', 'print', 'recurring'];
+const FULLSCREEN = ['entry', 'expense', 'note', 'print', 'recurring', 'account', 'premium', 'wallets', 'goals'];
 
 function screenFor(route: Route): ReactNode {
   const [first, second] = route.parts;
@@ -67,6 +72,14 @@ function screenFor(route: Route): ReactNode {
       return <Trash />;
     case 'more':
       return <More />;
+    case 'account':
+      return <Account parts={route.parts.slice(1)} />;
+    case 'premium':
+      return <Premium />;
+    case 'wallets':
+      return <Wallets parts={route.parts.slice(1)} />;
+    case 'goals':
+      return <Goals parts={route.parts.slice(1)} />;
     default:
       return <Home />;
   }
@@ -75,15 +88,15 @@ function screenFor(route: Route): ReactNode {
 const TABS = [
   { path: '/', match: [undefined], label: 'Home', icon: HomeIcon },
   { path: '/journal', match: ['journal', 'entry', 'print'], label: 'Diary', icon: BookOpen },
-  { path: '/money', match: ['money', 'expense', 'recurring'], label: 'Money', icon: Wallet },
+  { path: '/money', match: ['money', 'expense', 'recurring', 'wallets', 'goals'], label: 'Money', icon: Wallet },
   { path: '/notes', match: ['notes', 'note'], label: 'Notes', icon: StickyNote },
-  { path: '/more', match: ['more', 'insights', 'search', 'settings', 'trash'], label: 'More', icon: Menu },
+  { path: '/more', match: ['more', 'insights', 'search', 'settings', 'trash', 'account', 'premium'], label: 'More', icon: Menu },
 ];
 
 const SIDEBAR = [
   { path: '/', match: [undefined], label: 'Home', icon: HomeIcon },
   { path: '/journal', match: ['journal', 'entry', 'print'], label: 'Diary', icon: BookOpen },
-  { path: '/money', match: ['money', 'expense', 'recurring'], label: 'Money', icon: Wallet },
+  { path: '/money', match: ['money', 'expense', 'recurring', 'wallets', 'goals'], label: 'Money', icon: Wallet },
   { path: '/notes', match: ['notes', 'note'], label: 'Notes', icon: StickyNote },
   { path: '/insights', match: ['insights'], label: 'Insights', icon: BarChart3 },
   { path: '/search', match: ['search'], label: 'Search', icon: SearchIcon },
@@ -115,6 +128,7 @@ function Shell() {
           </a>
         ))}
         <div className="sidebar-foot">
+          <SyncBadge />
           <a href="#/settings" className={'nav-link' + (first === 'settings' ? ' active' : '')}>
             <SettingsIcon size={20} /> Settings
           </a>
