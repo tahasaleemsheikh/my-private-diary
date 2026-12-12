@@ -90,6 +90,7 @@ export function formatMoney(minor: number, code: string, opts: MoneyFormatOption
 
 /** Parses what the user typed into integer minor units. Returns null if invalid or not positive. */
 export function parseAmount(input: string, code: string): number | null {
+  if (/-/.test(input)) return null;
   const cleaned = input.replace(/[\s,]/g, '').replace(/^[^\d.]+/, '');
   if (!/^\d*\.?\d*$/.test(cleaned) || cleaned === '' || cleaned === '.') return null;
   const digits = currencyDigits(code);
