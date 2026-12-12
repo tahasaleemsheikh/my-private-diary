@@ -13,7 +13,7 @@ export async function setupDiary(page: Page, opts: { name?: string; currency?: s
 
   const keyBox = page.getByTestId('recovery-key');
   await expect(keyBox).toHaveText(RECOVERY_RE, { timeout: 20_000 });
-  const recoveryKey = (await keyBox.innerText()).match(RECOVERY_RE)![0];
+  const recoveryKey = ((await keyBox.textContent()) ?? '').replace(/\s+/g, '').match(RECOVERY_RE)![0];
   await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await page.getByLabel('I have saved my recovery key').check();
   await page.getByRole('button', { name: 'Continue' }).click();
