@@ -1,0 +1,97 @@
+/* Wallets, transfers, receipts, bills and goal meters (shared by Money, Home and the editors) */
+
+/* Wallet picker (expense editor) */
+.wallet-picker { margin-top: 6px; }
+button.wallet-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 14px;
+  font-weight: 550; color: var(--text-2); border: 1px solid transparent; cursor: pointer;
+}
+button.wallet-chip:hover { background: var(--surface-3); }
+button.wallet-chip.chip-active { color: var(--accent); }
+.wallet-hint { display: inline-block; margin-top: 6px; padding: 2px 0; }
+
+/* Emoji choice (wallet and goal forms) */
+.emoji-choice { display: flex; flex-direction: column; gap: 8px; }
+.emoji-input { max-width: 120px; font-size: 22px; text-align: center; }
+.emoji-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.emoji-opt {
+  width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: var(--surface); font-size: 20px; display: grid; place-items: center; padding: 0;
+}
+.emoji-opt:hover { background: var(--surface-2); }
+.emoji-opt.active { border-color: var(--accent); background: var(--accent-weak); }
+
+/* Receipts */
+.receipts { display: flex; flex-direction: column; gap: 8px; }
+.receipt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.receipt-thumb {
+  aspect-ratio: 1; padding: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.receipt-thumb img, .receipt-thumb .photo-ph { width: 100%; height: 100%; object-fit: cover; }
+.receipt-full { width: 100%; max-height: 70dvh; object-fit: contain; border-radius: 10px; }
+span.receipt-full { display: block; height: 50dvh; }
+
+/* Net worth / wallet pages */
+.networth-card { display: flex; flex-direction: column; gap: 10px; }
+.networth-card > .stat-label { margin-bottom: -6px; }
+.suggest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.suggest-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px; min-height: 84px;
+  border-radius: 14px; border: 1.5px dashed var(--border-strong); background: var(--surface); font-weight: 600; font-size: 14px;
+}
+.suggest-tile:hover { border-color: var(--accent); background: var(--accent-weak); }
+.suggest-emoji { font-size: 26px; line-height: 1.1; }
+.archived summary { cursor: pointer; list-style: revert; margin-bottom: 8px; }
+
+/* Money screen: wallets + goals cards */
+.money-extras { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .money-extras { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.money-extras .card { display: flex; flex-direction: column; gap: 6px; }
+.money-extras .card-head { margin-bottom: 4px; }
+.networth-line { font-size: 26px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.wallet-strip { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0 2px; scrollbar-width: thin; }
+.wallet-tile {
+  flex: 0 0 auto; min-width: 120px; max-width: 180px; display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: inherit; text-decoration: none;
+}
+.wallet-tile:hover { background: var(--surface-3); }
+.wallet-tile-name { font-size: 13.5px; color: var(--text-2); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wallet-tile-bal { font-weight: 650; font-size: 15.5px; }
+.extras-empty { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.extras-empty svg { flex-shrink: 0; margin-top: 3px; color: var(--accent); }
+.wallet-filter { margin: 0 2px; }
+
+/* Goal meter (also on Money and Home) */
+.goal-meter { display: flex; flex-direction: column; gap: 7px; }
+.goal-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14.5px; }
+.goal-meter-head strong { font-weight: 650; }
+.goal-pct { font-weight: 650; font-size: 14px; color: var(--text-2); }
+.goal-track { height: 10px; border-radius: 5px; }
+.goal-track > span { border-radius: 5px; }
+.goal-meter.compact .goal-meter-head { font-size: 13.5px; }
+.goal-meter.compact .goal-track { height: 8px; }
+.goal-reached { display: inline-flex; align-items: center; gap: 6px; color: var(--good-text); font-weight: 650; }
+.goal-mini {
+  display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none;
+  padding: 10px 12px; margin: 0 -4px; border-radius: 12px;
+}
+.goal-mini:hover { background: var(--surface-2); }
+.goal-mini-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Bills due soon */
+.bills-list { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; }
+.bill-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); min-height: 56px; }
+.bill-row:last-child { border-bottom: 0; }
+.bill-soon { color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.bill-soon svg { color: #b07a00; }
+:root[data-theme='dark'] .bill-soon svg { color: var(--warning); }
+
+/* Home: savings card */
+.savings-card { display: flex; flex-direction: column; gap: 6px; }
+.networth-tile {
+  display: flex; flex-direction: column; color: inherit; text-decoration: none;
+  padding: 6px 8px; margin: -6px -8px 0; border-radius: 12px;
+}
+.networth-tile:hover { background: var(--surface-2); }
+.networth-num { font-size: 26px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
