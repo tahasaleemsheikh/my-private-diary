@@ -200,7 +200,7 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
               </button>
             ))}
           </div>
-          <a className="card-link small" href="#/settings">
+          <a className="card-link small" href="#/settings/categories">
             Edit categories
           </a>
         </section>

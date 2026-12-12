@@ -281,6 +281,7 @@ button { cursor: pointer; }
 }
 .icon-btn:hover { background: var(--surface-2); color: var(--text); }
 .icon-btn.active { color: var(--accent); }
+.icon-btn:disabled { opacity: 0.35; cursor: default; background: none; }
 
 .input, .select, .textarea {
   width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 12px;
