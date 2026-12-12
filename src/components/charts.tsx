@@ -492,6 +492,95 @@ export function YearPixels({
 }
 
 // ---------------------------------------------------------------------------
+// Value bars: a few fixed-order rows (not ranked), one hue, value written beside each bar.
+
+export interface ValueBarItem {
+  key: string;
+  label: ReactNode;
+  /** Plain-text label for screen readers and tooltips */
+  text: string;
+  value: number;
+  sub?: string;
+}
+
+export function ValueBars({
+  items,
+  format,
+  label,
+}: {
+  items: ValueBarItem[];
+  format: (v: number) => string;
+  label: string;
+}) {
+  const max = Math.max(1, ...items.map((i) => i.value));
+  return (
+    <div className="vbars" role="list" aria-label={label}>
+      {items.map((it) => {
+        const desc = `${it.text}: ${format(it.value)}${it.sub ? ` (${it.sub})` : ''}`;
+        return (
+          <div className="vbar-row" role="listitem" key={it.key} title={desc} aria-label={desc}>
+            <span className="vbar-top">
+              <span className="vbar-name">{it.label}</span>
+              <span className="vbar-amt num">{format(it.value)}</span>
+            </span>
+            <span className="vbar-track" aria-hidden="true">
+              {it.value > 0 && <span className="vbar-fill" style={{ width: `${Math.max(1.5, (it.value / max) * 100)}%` }} />}
+            </span>
+            {it.sub && <span className="vbar-sub small faint">{it.sub}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Mood strip: one cell per day, coloured by mood, always with emoji + label for meaning.
+
+export function MoodStrip({
+  days,
+  dayLabel,
+  onDayClick,
+}: {
+  days: { date: string; mood: Mood | null }[];
+  dayLabel: (date: string) => string;
+  onDayClick?: (date: string) => void;
+}) {
+  return (
+    <div className="mood-strip" role="list" aria-label="Mood each day">
+      {days.map((d) => {
+        const m = d.mood ? MOODS.find((x) => x.value === d.mood) : null;
+        const desc = `${formatLong(d.date)}: ${m ? m.label : 'no mood recorded'}`;
+        const cell = (
+          <>
+            <span className="ms-day small">{dayLabel(d.date)}</span>
+            <span
+              className={'ms-cell' + (m ? '' : ' ms-empty')}
+              style={m ? { background: `var(--mood-${m.value})` } : undefined}
+              aria-hidden="true"
+            >
+              {m ? m.emoji : '–'}
+            </span>
+            <span className="ms-label small">{m ? m.label : ' '}</span>
+          </>
+        );
+        return (
+          <div role="listitem" key={d.date} className="ms-item" title={desc} aria-label={desc}>
+            {onDayClick && m ? (
+              <button className="ms-btn" onClick={() => onDayClick(d.date)}>
+                {cell}
+              </button>
+            ) : (
+              <span className="ms-btn">{cell}</span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Stat tile
 
 export function StatTile({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {

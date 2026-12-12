@@ -1,9 +1,20 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, ChevronLeft, ChevronRight, PenLine } from 'lucide-react';
-import { ColumnChart, MoodBars, RankedBars, StatTile, YearPixels } from '../components/charts';
+import { BarChart3, CalendarRange, ChevronLeft, ChevronRight, Lock, PenLine, Sparkles } from 'lucide-react';
+import { ColumnChart, MoodBars, RankedBars, StatTile, ValueBars, YearPixels } from '../components/charts';
 import { EmptyState, Segmented, TopBar, moodOf, useMoney } from '../components/ui';
 import { addDays, formatMonth, formatMonthShort, monthOf, todayStr } from '../lib/dates';
-import { UNKNOWN_CATEGORY } from '../lib/defaults';
+import { MOODS, UNKNOWN_CATEGORY } from '../lib/defaults';
+import {
+  MIN_DAYS,
+  MOOD_GROUPS,
+  REASONS,
+  daysStillNeeded,
+  moodMoney,
+  moodMoneySentences,
+  spendingReasons,
+  weekdaySpending,
+} from '../lib/insights';
+import { weekLabel, weekStart } from '../lib/review';
 import { navigate } from '../lib/router';
 import { dailyMood, monthlyTotals, moodStats, streaks, topTags, writingTotals } from '../lib/stats';
 import { useDiary } from '../lib/store';
@@ -11,6 +22,7 @@ import type { Mood } from '../lib/types';
 import '../styles/insights.css';
 
 type Range = '30' | '365' | 'all';
+type MMRange = '90' | '365' | 'all';
 
 const fmtInt = (n: number) => new Intl.NumberFormat().format(n);
 
@@ -66,6 +78,19 @@ export default function Insights() {
     <div className="screen">
       <TopBar title="Insights" />
       <div className="content stack-lg">
+        <a className="card review-link" href="#/review">
+          <span className="review-link-icon" aria-hidden="true">
+            <CalendarRange size={22} />
+          </span>
+          <span className="grow">
+            <strong className="block">Your weekly review</strong>
+            <span className="small muted">Writing, mood and money for {weekLabel(weekStart(today))}</span>
+          </span>
+          <ChevronRight size={20} aria-hidden="true" className="faint" />
+        </a>
+
+        <MoodMoneyCard />
+
         <h2 className="section-title">Writing</h2>
         {entries.length === 0 ? (
           <EmptyState
@@ -197,9 +222,180 @@ export default function Insights() {
                 <RankedBars label={`Top categories in ${thisYear}`} items={yearCats.items.slice(0, 5)} total={yearCats.total} format={(v) => money(v)} />
               </section>
             )}
+            <ReasonsCard />
           </>
         )}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Mood & money: the feature only a diary that also tracks money can offer.
+
+function MoodMoneyCard() {
+  const { entries, expenses, settings } = useDiary();
+  const money = useMoney();
+  const today = todayStr();
+  const [range, setRange] = useState<MMRange>('all');
+  const from = range === '90' ? addDays(today, -89) : range === '365' ? addDays(today, -364) : undefined;
+
+  const mm = useMemo(() => moodMoney(entries, expenses, { from, to: today }), [entries, expenses, from, today]);
+  const weekdays = useMemo(() => weekdaySpending(expenses, { from, to: today }), [expenses, from, today]);
+  const cats = useMemo(() => new Map(settings.categories.map((c) => [c.id, c])), [settings.categories]);
+  const catOf = (id: string) => cats.get(id) ?? UNKNOWN_CATEGORY;
+  const sentences = moodMoneySentences(
+    mm,
+    { money: (v) => money(v), categoryName: (id) => catOf(id).name },
+    weekdays,
+  );
+  const need = daysStillNeeded(mm);
+  const rising = mm.categories.filter((c) => c.diff > 0).slice(0, 3);
+
+  return (
+    <section className="card stack mm-card" aria-labelledby="mm-title">
+      <div className="card-head wrap mm-head">
+        <h2 id="mm-title" className="mm-title">
+          <span className="mm-icon" aria-hidden="true">
+            <Sparkles size={18} />
+          </span>
+          Mood &amp; money
+        </h2>
+        <Segmented<MMRange>
+          ariaLabel="Mood and money range"
+          value={range}
+          onChange={setRange}
+          options={[
+            { value: '90', label: '90 days' },
+            { value: '365', label: '1 year' },
+            { value: 'all', label: 'All time' },
+          ]}
+        />
+      </div>
+      <p className="small muted mm-sub">
+        <Lock size={13} aria-hidden="true" /> How your mood and your spending connect. Worked out on this device, never uploaded.
+      </p>
+
+      {sentences.length > 0 && (
+        <ul className="mm-findings">
+          {sentences.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      )}
+
+      {mm.enough ? (
+        <>
+          <ValueBars
+            label="Average spent per day, by mood"
+            format={(v) => money(v)}
+            items={MOOD_GROUPS.map((g) => ({
+              key: g.group,
+              text: `${g.label} days`,
+              label: (
+                <>
+                  <span aria-hidden="true">{g.moods.map((m) => MOODS.find((x) => x.value === m)!.emoji).join('')}</span>{' '}
+                  {g.label} <span className="faint">({g.moods.map((m) => MOODS.find((x) => x.value === m)!.label).join(', ')})</span>
+                </>
+              ),
+              value: mm.groups[g.group].avgPerDay,
+              sub: `${mm.groups[g.group].days} day${mm.groups[g.group].days === 1 ? '' : 's'}`,
+            }))}
+          />
+          <p className="small faint">Average spent per day. Days with a mood but no spending count as zero.</p>
+          {rising.length > 0 && (
+            <div className="mm-rising">
+              <h3 className="small muted">Goes up most on low-mood days</h3>
+              <ul>
+                {rising.map((c) => (
+                  <li key={c.categoryId} className="row">
+                    <span aria-hidden="true">{catOf(c.categoryId).emoji}</span>
+                    <span className="grow truncate">{catOf(c.categoryId).name}</span>
+                    <span className="num mm-diff">+{money(c.diff)} a day</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="mm-empty">
+          <p>
+            Pick a mood when you write and log your spending. After a couple of weeks you&apos;ll see how they connect.
+          </p>
+          <ul className="mm-progress small">
+            <li>
+              <span aria-hidden="true">😞😕</span> Low-mood days: <strong className="num">{mm.groups.low.days}</strong> of {MIN_DAYS}
+              {need.low === 0 && ' ✓'}
+            </li>
+            <li>
+              <span aria-hidden="true">🙂😄</span> Good-mood days: <strong className="num">{mm.groups.good.days}</strong> of {MIN_DAYS}
+              {need.good === 0 && ' ✓'}
+            </li>
+          </ul>
+          {entries.length === 0 && (
+            <button className="btn btn-sm" onClick={() => navigate('/entry/new')}>
+              <PenLine size={16} aria-hidden="true" /> Write today&apos;s entry
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Why the money went: needed, planned, wanted or impulse.
+
+type ReasonRange = '30' | 'all';
+
+function ReasonsCard() {
+  const { expenses } = useDiary();
+  const money = useMoney();
+  const today = todayStr();
+  const [range, setRange] = useState<ReasonRange>('30');
+  const r = useMemo(
+    () => spendingReasons(expenses, range === '30' ? { from: addDays(today, -29), to: today } : { to: today }),
+    [expenses, range, today],
+  );
+  const items = r.items
+    .filter((i) => i.amount > 0)
+    .map((i) => {
+      const meta = REASONS.find((x) => x.key === i.key)!;
+      return { key: i.key, label: meta.label, emoji: meta.key === 'unset' ? undefined : meta.emoji, value: i.amount };
+    });
+  const impulse = r.items.find((i) => i.key === 'impulse')!;
+
+  return (
+    <section className="card stack" aria-labelledby="reasons-title">
+      <div className="card-head wrap">
+        <h2 id="reasons-title">Why the money went</h2>
+        <Segmented<ReasonRange>
+          ariaLabel="Spending reasons range"
+          value={range}
+          onChange={setRange}
+          options={[
+            { value: '30', label: '30 days' },
+            { value: 'all', label: 'All time' },
+          ]}
+        />
+      </div>
+      {r.reasonedShare === 0 ? (
+        <p className="small muted">
+          When you add an expense, say why you spent it: needed it, planned, wanted it or impulse. You&apos;ll see where
+          your money really goes, and how much slips out on impulse.
+        </p>
+      ) : (
+        <>
+          {impulse.amount > 0 && (
+            <p className="mm-findings-one">
+              ⚡ Impulse buys: <strong className="num">{money(impulse.amount)}</strong> ({impulse.count}{' '}
+              {impulse.count === 1 ? 'purchase' : 'purchases'})
+            </p>
+          )}
+          <RankedBars label="Spending by reason" items={items} total={r.total} format={(v) => money(v)} />
+        </>
+      )}
+    </section>
   );
 }

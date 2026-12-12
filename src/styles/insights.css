@@ -21,3 +21,84 @@
   #mood-title { font-size: 15px; }
 }
 .card-head.wrap { flex-wrap: wrap; row-gap: 6px; }
+
+/* Weekly review link */
+.review-link { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+.review-link:hover { background: var(--surface-2); }
+.review-link-icon {
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--accent-weak); color: var(--accent);
+}
+
+/* Mood & money */
+.mm-card { position: relative; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); background:
+  linear-gradient(160deg, color-mix(in srgb, var(--accent) 7%, var(--surface)) 0%, var(--surface) 55%); }
+.mm-head { margin-bottom: 0; }
+.mm-title { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; }
+.mm-icon {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-ink);
+}
+.mm-sub { display: flex; align-items: center; gap: 6px; margin: 0; }
+.mm-findings { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.mm-findings li {
+  position: relative; padding: 10px 12px 10px 34px; border-radius: 12px; background: var(--surface-2);
+  font-size: 15px; line-height: 1.45; color: var(--text);
+}
+.mm-findings li::before {
+  content: ''; position: absolute; left: 14px; top: 17px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+}
+.mm-findings-one { margin: 0; font-size: 15px; }
+.mm-empty { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.mm-empty p { margin: 0; color: var(--text-2); line-height: 1.5; }
+.mm-progress { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); }
+.mm-rising h3 { margin: 4px 0 6px; font-weight: 600; }
+.mm-rising ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.mm-rising li { font-size: 15px; }
+.mm-diff { font-weight: 650; }
+
+/* Value bars (fixed order, one hue) */
+.vbars { display: flex; flex-direction: column; gap: 12px; }
+.vbar-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vbar-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.vbar-name { flex: 1; min-width: 0; font-weight: 550; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vbar-amt { font-weight: 650; font-size: 15px; }
+.vbar-track { display: block; height: 12px; border-radius: 0 4px 4px 0; }
+.vbar-fill { display: block; height: 12px; background: var(--chart); border-radius: 0 4px 4px 0; min-width: 3px; }
+.vbar-sub { margin-top: -2px; }
+
+/* Mood strip */
+.mood-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ms-item { min-width: 0; }
+.ms-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 4px 0;
+  border: 0; background: none; color: inherit; border-radius: 10px;
+}
+button.ms-btn:hover { background: var(--surface-2); }
+.ms-day { color: var(--text-2); font-weight: 600; }
+.ms-cell {
+  width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; font-size: 20px;
+}
+.ms-empty { background: var(--mood-empty); color: var(--text-3); font-size: 15px; }
+.ms-label { color: var(--text-2); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 380px) { .ms-label { display: none; } .ms-cell { font-size: 17px; } }
+
+/* Weekly review */
+.review-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-week { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.review-big { display: block; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; margin: 2px 0; }
+.review-spent { display: flex; flex-direction: column; gap: 2px; }
+.change { display: inline-flex; align-items: center; gap: 4px; }
+.review-line { margin: 0; font-size: 15px; }
+.review-link-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px; margin: 0 -8px; border-radius: 10px;
+  color: var(--text); text-decoration: none; min-width: 0;
+}
+.review-link-row:hover { background: var(--surface-2); }
+.review-entries { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.review-entry-mood { width: 26px; text-align: center; font-size: 19px; flex-shrink: 0; display: grid; place-items: center; }
+.review-entry-title { font-weight: 600; }
+.review-star { color: #b07a00; fill: currentColor; }
+:root[data-theme='dark'] .review-star { color: var(--warning); }
+.review-summary { margin: 0; white-space: pre-wrap; line-height: 1.55; }
+.review-ai .btn { align-self: flex-start; }
