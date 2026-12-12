@@ -45,6 +45,19 @@ export function isIOSSafari(nav: NavLike | null = realNav()): boolean {
   return /Safari/.test(nav.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|FBAN|FBAV|Instagram|Line\//.test(nav.userAgent);
 }
 
+/** Android phone or tablet. */
+export function isAndroid(nav: NavLike | null = realNav()): boolean {
+  return !!nav && /Android/i.test(nav.userAgent);
+}
+
+/** Where the website offers the Android app file (built by android/build-apk.mjs). */
+export const APK_URL = `${import.meta.env.BASE_URL}download/my-private-diary.apk`;
+
+/** Offer the APK download in an Android browser tab, not inside the installed app. */
+export function offerApk(nav: NavLike | null = realNav(), standalone: boolean = isStandalone(nav)): boolean {
+  return isAndroid(nav) && !standalone;
+}
+
 /** Running as an installed app (home screen / Start menu), not in a browser tab. */
 export function isStandalone(
   nav: NavLike | null = realNav(),

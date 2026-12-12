@@ -9,3 +9,9 @@ playwright-report
 server/.data
 .env
 *.local
+
+# Android build (generated project and tools; the signing key lives outside the repo)
+android/node_modules
+android/build
+*.keystore
+*.jks

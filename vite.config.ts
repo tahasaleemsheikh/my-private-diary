@@ -47,7 +47,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Push notifications (daily writing reminder) are handled here.
         importScripts: ['push-sw.js'],
-        navigateFallbackDenylist: [/^\/api\//],
+        // Let /api and the APK download go to the network, not to the app shell.
+        navigateFallbackDenylist: [/^\/api\//, /\/download\//],
       },
     }),
   ],

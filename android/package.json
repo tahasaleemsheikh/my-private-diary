@@ -1,0 +1,12 @@
+{
+  "name": "my-private-diary-android",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Android APK/AAB: a Trusted Web Activity that opens the installed web app full screen.",
+  "scripts": {
+    "build": "node build-apk.mjs"
+  },
+  "devDependencies": {
+    "@bubblewrap/core": "1.28.1"
+  }
+}

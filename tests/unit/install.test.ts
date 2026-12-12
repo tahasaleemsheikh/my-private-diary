@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installMode, isIOS, isIOSSafari, isStandalone, type NavLike } from '../../src/lib/install';
+import { APK_URL, installMode, isAndroid, isIOS, isIOSSafari, isStandalone, offerApk, type NavLike } from '../../src/lib/install';
 
 const UA = {
   iphoneSafari:
@@ -52,5 +52,20 @@ describe('install mode', () => {
     expect(installMode({ standalone: false, canPrompt: false, nav: nav(UA.iphoneSafari) })).toBe('ios-safari');
     expect(installMode({ standalone: false, canPrompt: false, nav: nav(UA.iphoneChrome) })).toBe('ios-other');
     expect(installMode({ standalone: false, canPrompt: false, nav: nav(UA.windows) })).toBe('manual');
+  });
+});
+
+describe('Android app (APK) download', () => {
+  it('is offered in an Android browser tab only', () => {
+    expect(isAndroid(nav(UA.android))).toBe(true);
+    expect(offerApk(nav(UA.android), false)).toBe(true);
+    expect(offerApk(nav(UA.android), true)).toBe(false); // already running as the app
+    expect(offerApk(nav(UA.iphoneSafari), false)).toBe(false);
+    expect(offerApk(nav(UA.windows), false)).toBe(false);
+    expect(offerApk(null, false)).toBe(false);
+  });
+
+  it('points at the file the site serves', () => {
+    expect(APK_URL).toMatch(/download\/my-private-diary\.apk$/);
   });
 });

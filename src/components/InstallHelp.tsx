@@ -1,5 +1,5 @@
-import { Check, ChevronRight, PlusSquare, Share, Smartphone } from 'lucide-react';
-import { useInstallPrompt } from '../lib/install';
+import { Check, ChevronRight, Download, PlusSquare, Share, Smartphone } from 'lucide-react';
+import { APK_URL, offerApk, useInstallPrompt } from '../lib/install';
 import { useToast } from './ui';
 import '../styles/install.css';
 
@@ -95,5 +95,24 @@ export function InstallHelp() {
         </span>
       </span>
     </div>
+  );
+}
+
+/** Android browser only: download the app as an APK file instead of installing from the browser. */
+export function ApkDownloadRow() {
+  if (!offerApk()) return null;
+  return (
+    <a className="list-row" href={APK_URL} download="my-private-diary.apk">
+      <span className="list-icon">
+        <Download size={20} />
+      </span>
+      <span className="grow">
+        <span className="set-label">Download Android app (APK)</span>
+        <span className="small muted block">
+          Install the app file directly. If Android asks, allow installs from your browser.
+        </span>
+      </span>
+      <ChevronRight size={18} className="faint" aria-hidden="true" />
+    </a>
   );
 }

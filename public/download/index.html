@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Private Diary for Android</title>
+  <meta name="description" content="Download My Private Diary for Android: your diary, money and notes, encrypted on your phone. No ads, no tracking.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --surface: #ffffff;
+      --surface-2: #f1f0ec;
+      --border: rgba(24, 24, 32, 0.09);
+      --text: #1b1b1f;
+      --text-2: #5d5d66;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-weak: #eceafd;
+      --accent-ink: #ffffff;
+      --shadow: 0 1px 2px rgba(16, 16, 24, 0.04), 0 6px 20px rgba(16, 16, 24, 0.06);
+      --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #121214;
+        --surface: #1c1c20;
+        --surface-2: #25252a;
+        --border: rgba(255, 255, 255, 0.08);
+        --text: #ececef;
+        --text-2: #a5a5ae;
+        --accent: #7c74f0;
+        --accent-hover: #8f88f4;
+        --accent-weak: #2a2850;
+        --accent-ink: #0f0f14;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) 18px max(32px, env(safe-area-inset-bottom));
+    }
+    header { text-align: center; margin: 12px 0 24px; }
+    header img { width: 88px; height: 88px; border-radius: 22px; box-shadow: var(--shadow); }
+    h1 { font-size: 26px; line-height: 1.2; margin: 16px 0 6px; letter-spacing: -0.01em; }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    p { margin: 0 0 12px; }
+    .pitch { color: var(--text-2); font-size: 17px; margin: 0; }
+    a { color: var(--accent); }
+    a:focus-visible, .btn:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; min-height: 56px; padding: 0 20px;
+      border-radius: 14px; border: 0;
+      background: var(--accent); color: var(--accent-ink);
+      font-size: 18px; font-weight: 600; text-decoration: none;
+      box-shadow: var(--shadow);
+      transition: background 0.12s, transform 0.08s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible { border-radius: 14px; }
+    .btn svg { width: 22px; height: 22px; flex: none; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 18px;
+      box-shadow: var(--shadow);
+    }
+    ol { list-style: none; margin: 0 0 14px; padding: 0; counter-reset: step; }
+    ol li {
+      counter-increment: step;
+      position: relative;
+      padding: 0 0 12px 44px;
+      min-height: 32px;
+    }
+    ol li::before {
+      content: counter(step);
+      position: absolute; left: 0; top: -2px;
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--accent-weak); color: var(--text);
+      font-weight: 700; font-size: 15px;
+    }
+    .note {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      color: var(--text-2);
+      margin: 0;
+    }
+    .hint { color: var(--text-2); font-size: 15px; margin: 0; }
+    .privacy { text-align: center; color: var(--text-2); font-size: 15px; margin: 24px 0 0; }
+    @media (min-width: 640px) {
+      main { padding-top: 56px; }
+      h1 { font-size: 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+      .btn:active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../icons/icon-192.png" alt="" width="88" height="88">
+      <h1>My Private Diary for Android</h1>
+      <p class="pitch">Your diary, money and notes — encrypted on your phone.</p>
+    </header>
+
+    <a class="btn" href="my-private-diary.apk" download="my-private-diary.apk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
+      </svg>
+      Download APK
+    </a>
+
+    <section class="card" aria-labelledby="how">
+      <h2 id="how">How to install</h2>
+      <ol>
+        <li>Tap <strong>Download APK</strong>.</li>
+        <li>Open the file. If Android asks, allow your browser to install apps (<strong>Install unknown apps</strong>).</li>
+        <li>Tap <strong>Install</strong>, then open <strong>Diary</strong>.</li>
+      </ol>
+      <p class="note">It is safe to allow this just for this install. You can turn it off again afterwards in your phone's settings.</p>
+    </section>
+
+    <section class="card" aria-labelledby="web">
+      <h2 id="web">Or use it in your browser</h2>
+      <p><a href="../">Open My Private Diary in your browser</a></p>
+      <p class="hint">In Chrome, open the ⋮ menu and choose <strong>Install app</strong> to add it to your home screen.</p>
+    </section>
+
+    <p class="privacy">No ads. No tracking. Everything is encrypted on your device.</p>
+  </main>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { AlertTriangle, ArrowLeft, Cloud, KeyRound, Lock, NotebookPen, ShieldCheck, Smartphone, WifiOff } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Cloud, Download, KeyRound, Lock, NotebookPen, ShieldCheck, Smartphone, WifiOff } from 'lucide-react';
 import { BiometricUnlockButton } from '../components/BiometricUnlock';
 import { PinUnlock, usePinReady } from '../components/PinLock';
 import { PasswordField, RecoveryKeyBox, recoveryKeyText } from '../components/PasswordField';
@@ -9,6 +9,7 @@ import { WrongKeyError, isValidRecoveryKey } from '../lib/crypto';
 import { greeting } from '../lib/dates';
 import { APP_NAME } from '../lib/defaults';
 import { downloadBlob, pickFile } from '../lib/files';
+import { APK_URL, offerApk } from '../lib/install';
 import { CURRENCIES, guessCurrency } from '../lib/money';
 import { useDiary } from '../lib/store';
 import { BackupFormatError, Vault, parseBackup } from '../lib/vault';
@@ -206,6 +207,11 @@ function Welcome() {
         <button className="btn btn-ghost btn-block" onClick={() => void restore()}>
           Restore from a backup
         </button>
+        {offerApk() && (
+          <a className="btn btn-ghost btn-block" href={APK_URL} download="my-private-diary.apk">
+            <Download size={18} aria-hidden="true" /> Get the Android app (APK)
+          </a>
+        )}
       </LockLayout>
     );
   }
