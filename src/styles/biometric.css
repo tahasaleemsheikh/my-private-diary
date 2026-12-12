@@ -1,0 +1,4 @@
+/* Fingerprint unlock */
+.bio-btn { gap: 10px; }
+.bio-btn svg { color: var(--accent); }
+.bio-row[aria-busy='true'] { opacity: 0.6; pointer-events: none; }
