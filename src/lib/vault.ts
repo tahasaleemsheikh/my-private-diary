@@ -97,6 +97,7 @@ function resolveOpts(o: VaultOptions = {}): Opts {
 }
 
 const KEY_AAD = 'data-key';
+const BLOB_DELETES = 'plain:blob-deletes';
 
 async function makeSlot(secret: string, raw: Bytes, iterations: number): Promise<KeySlot> {
   const salt = randomBytes(16);
@@ -579,9 +580,26 @@ export class Vault {
     return new Blob([bytes], { type: row.mime });
   }
 
+  /** Deletes photos/audio here and remembers them so sync can delete the server copies too. */
   async deleteBlobs(ids: string[]): Promise<void> {
-    const tx = this.db.transaction('blobs', 'readwrite');
-    for (const id of ids) await tx.store.delete(id);
+    if (!ids.length) return;
+    const tx = this.db.transaction(['blobs', 'meta'], 'readwrite');
+    for (const id of ids) await tx.objectStore('blobs').delete(id);
+    const pending = new Set(((await tx.objectStore('meta').get(BLOB_DELETES)) as string[] | undefined) ?? []);
+    for (const id of ids) pending.add(id);
+    await tx.objectStore('meta').put([...pending], BLOB_DELETES);
+    await tx.done;
+  }
+
+  /** Photos/audio deleted on this device whose server copies still need deleting. */
+  async pendingBlobDeletes(): Promise<string[]> {
+    return ((await this.db.get('meta', BLOB_DELETES)) as string[] | undefined) ?? [];
+  }
+
+  async clearBlobDeletes(done: string[]): Promise<void> {
+    const tx = this.db.transaction('meta', 'readwrite');
+    const left = (((await tx.store.get(BLOB_DELETES)) as string[] | undefined) ?? []).filter((id) => !done.includes(id));
+    await tx.store.put(left, BLOB_DELETES);
     await tx.done;
   }
 
