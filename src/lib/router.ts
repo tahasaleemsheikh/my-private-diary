@@ -20,6 +20,22 @@ function depth(): number {
   return (history.state as { depth?: number } | null)?.depth ?? 0;
 }
 
+// Plain <a href="#/…"> links create history entries without our depth marker.
+// Give them one, so the in-app back button works after any kind of link.
+if (typeof window !== 'undefined') {
+  let lastDepth = depth();
+  if (history.state == null) history.replaceState({ depth: 0 }, '');
+  const stamp = () => {
+    if (history.state == null) history.replaceState({ depth: lastDepth + 1 }, '');
+    lastDepth = depth();
+  };
+  window.addEventListener('popstate', stamp);
+  window.addEventListener('hashchange', stamp);
+  window.addEventListener(EVENT, () => {
+    lastDepth = depth();
+  });
+}
+
 export function navigate(to: string, opts: { replace?: boolean } = {}): void {
   const url = '#' + to;
   if (opts.replace) history.replaceState({ depth: depth() }, '', url);
