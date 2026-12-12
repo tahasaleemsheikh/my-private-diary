@@ -9,6 +9,7 @@ import {
   isBiometricSupported,
   unlockWithBiometric,
 } from '../lib/biometric';
+import { renewPin } from '../lib/pin';
 import { useDiary } from '../lib/store';
 import '../styles/biometric.css';
 
@@ -43,6 +44,7 @@ export function BiometricUnlockButton({ onError }: { onError?: (message: string)
     try {
       const vault = await unlockWithBiometric(getDb());
       await openVault(vault);
+      await renewPin(getDb()).catch(() => {});
     } catch (e) {
       console.error(e);
       onError?.(bioErrorMessage(e));

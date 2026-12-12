@@ -3,6 +3,7 @@ import { WrongKeyError } from './crypto';
 import { todayStr } from './dates';
 import { currencyDigits } from './money';
 import { DEFAULT_JOURNAL_ID, SETTINGS_ID, TRASH_DAYS, defaultJournal, defaultSettings } from './defaults';
+import { renewPin } from './pin';
 import { dueRecurring } from './recurring';
 import type { AnyRecord, Entry, Expense, Goal, Journal, Note, Recurring, Settings, Transfer, Wallet } from './types';
 
@@ -361,10 +362,13 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
       async unlock(password) {
         const v = await Vault.unlock(db(), password);
         await open(v);
+        // The password was used: the PIN (if set) works again for its full period.
+        await renewPin(db()).catch(() => {});
       },
       async recover(recoveryKey, newPassword) {
         const v = await Vault.recover(db(), recoveryKey, newPassword);
         await open(v);
+        await renewPin(db()).catch(() => {});
       },
       async restoreBackup(file) {
         await Vault.restoreBackup(db(), file);

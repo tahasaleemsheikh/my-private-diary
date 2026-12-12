@@ -14,7 +14,6 @@ import {
   Printer,
   Repeat,
   ShieldCheck,
-  Smartphone,
   Tags,
   Target,
   Trash2,
@@ -22,13 +21,14 @@ import {
 } from 'lucide-react';
 import { Cloud, Crown, Landmark, PiggyBank } from 'lucide-react';
 import { BiometricSettings } from '../components/BiometricUnlock';
+import { PinSettings } from '../components/PinLock';
+import { InstallHelp } from '../components/InstallHelp';
 import { PasswordField, RecoveryKeyBox, recoveryKeyText } from '../components/PasswordField';
 import { EmptyState, Field, Modal, Segmented, Spinner, Switch, TopBar, useConfirm, useToast } from '../components/ui';
 import { WrongKeyError } from '../lib/crypto';
 import { todayStr } from '../lib/dates';
 import { APP_NAME, APP_VERSION, DEFAULT_JOURNAL_ID, JOURNAL_COLORS, newId } from '../lib/defaults';
 import { downloadBlob, entriesToMarkdown, expensesToCsv, pickFile, shareOrDownload } from '../lib/files';
-import { useInstallPrompt } from '../lib/install';
 import { CURRENCIES, formatMoney, parseAmount, toInputString } from '../lib/money';
 import { navigate } from '../lib/router';
 import { useDiary } from '../lib/store';
@@ -526,53 +526,6 @@ function NameField() {
   );
 }
 
-function InstallRow() {
-  const { canInstall, installed, install } = useInstallPrompt();
-  const toast = useToast();
-  if (installed) {
-    return (
-      <div className="list-row">
-        <span className="list-icon set-ok">
-          <Check size={20} />
-        </span>
-        <span className="grow">
-          <span className="set-label">Installed</span>
-          <span className="small muted block">You're using the installed app.</span>
-        </span>
-      </div>
-    );
-  }
-  if (canInstall) {
-    return (
-      <NavRow
-        icon={<Smartphone size={20} />}
-        label="Install app"
-        description="Add it to your home screen or Start menu. Works offline."
-        onClick={() =>
-          void install().then((ok) => ok && toast('Installed! Open it from your home screen.'))
-        }
-      />
-    );
-  }
-  return (
-    <div className="list-row set-install-help">
-      <span className="list-icon">
-        <Smartphone size={20} />
-      </span>
-      <span className="grow small">
-        <span className="set-label">Install app</span>
-        <span className="muted block">
-          <strong>Android:</strong> open this page in Chrome, tap the ⋮ menu, then <em>Install app</em> or{' '}
-          <em>Add to Home screen</em>.
-        </span>
-        <span className="muted block">
-          <strong>PC:</strong> in Chrome or Edge, click the install icon at the right of the address bar.
-        </span>
-      </span>
-    </div>
-  );
-}
-
 function MainSettings() {
   const { settings, updateSettings, changeCurrency, journals, recurring, trash, entries, expenses, vault, lock } = useDiary();
   const toast = useToast();
@@ -709,6 +662,7 @@ function MainSettings() {
               ))}
             </select>
           </ControlRow>
+          <PinSettings />
           <BiometricSettings />
           <NavRow icon={<KeyRound size={20} />} label="Change password" onClick={() => setModal('password')} />
           <NavRow
@@ -838,7 +792,7 @@ function MainSettings() {
         </Section>
 
         <Section title="App">
-          <InstallRow />
+          <InstallHelp />
         </Section>
 
         <Section title="Danger zone">

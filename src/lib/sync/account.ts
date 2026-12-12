@@ -18,6 +18,7 @@ import {
   unseal,
 } from '../crypto';
 import { disableBiometric } from '../biometric';
+import { disablePin } from '../pin';
 import { Vault, makeAccountSlot, slotFromJSON, slotToJSON, type DiaryDB, type KeySlot, type StoredRecord } from '../vault';
 import { ApiError, SyncApi } from './api';
 import { SyncEngine } from './engine';
@@ -223,8 +224,9 @@ export async function signInExisting(
         throw new SignInCancelled();
       }
       await vault.adoptKey(raw, pwSlot, rkSlot);
-      // The fingerprint passkey held the old key, so it can't open the diary any more.
+      // The fingerprint passkey and the PIN held the old key, so they can't open the diary any more.
       await disableBiometric(vault.db);
+      await disablePin(vault.db);
       await preferAccountSettings(vault);
     }
     await saveSession(vault, sessionFrom(mail, res));

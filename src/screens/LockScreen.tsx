@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertTriangle, ArrowLeft, Cloud, KeyRound, Lock, NotebookPen, ShieldCheck, Smartphone, WifiOff } from 'lucide-react';
 import { BiometricUnlockButton } from '../components/BiometricUnlock';
+import { PinUnlock, usePinReady } from '../components/PinLock';
 import { PasswordField, RecoveryKeyBox, recoveryKeyText } from '../components/PasswordField';
 import { SignInForm } from '../components/sync/SignInForm';
 import { Field, Spinner, useToast } from '../components/ui';
@@ -317,6 +318,8 @@ function Unlock() {
   const [error, setError] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pinState = usePinReady();
+  const [usePassword, setUsePassword] = useState(false);
 
   const [rk, setRk] = useState('');
   const [npw, setNpw] = useState('');
@@ -433,9 +436,33 @@ function Unlock() {
     );
   }
 
+  if (!usePassword && pinState.ready !== false) {
+    return (
+      <LockLayout>
+        <LockBrand icon={<Lock size={28} />} title={greeting()} subtitle="Your diary is locked." />
+        {pinState.ready && (
+          <>
+            <PinUnlock
+              onFallback={(message) => {
+                setUsePassword(true);
+                setError(message);
+              }}
+            />
+            <BiometricUnlockButton onError={setError} />
+          </>
+        )}
+      </LockLayout>
+    );
+  }
+
   return (
     <LockLayout>
       <LockBrand icon={<Lock size={28} />} title={greeting()} subtitle="Your diary is locked." />
+      {pinState.expiredMessage && !error && (
+        <div className="banner" role="status">
+          <span>{pinState.expiredMessage}</span>
+        </div>
+      )}
       <form className={'stack' + (shake ? ' shake' : '')} onSubmit={submit} onAnimationEnd={() => setShake(false)}>
         <PasswordField
           label="Password"

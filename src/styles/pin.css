@@ -1,0 +1,56 @@
+/* 4-digit PIN pad */
+.pin { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pin-label { font-weight: 600; color: var(--text); }
+/* The real input: kept focusable and typeable, but visually it's the dots. */
+.pin-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.pin-dots { display: flex; gap: 18px; padding: 6px 0; cursor: text; }
+.pin-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  transition: background 0.12s, border-color 0.12s, transform 0.12s;
+}
+.pin-dot.filled { background: var(--accent); border-color: var(--accent); transform: scale(1.08); }
+.pin-has-error .pin-dot { border-color: var(--danger); }
+.pin-input:focus-visible + .pin-dots { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 12px; }
+.pin-error { min-height: 1.3em; color: var(--danger); font-size: 0.9rem; text-align: center; }
+.pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 12px 22px;
+  justify-content: center;
+  margin-top: 4px;
+}
+.pin-key {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1.6rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.pin-key:hover { background: var(--surface-3); }
+.pin-key:active { transform: scale(0.95); background: var(--accent-weak); }
+.pin-key-del { background: transparent; border-color: transparent; color: var(--text-2); }
+.pin-key-del:disabled { opacity: 0.35; cursor: default; }
+.pin-row { gap: 12px; }
+.pin-note { margin-top: 14px; text-align: center; }
+@media (max-width: 360px) {
+  .pin-pad { grid-template-columns: repeat(3, 64px); gap: 10px 16px; }
+  .pin-key { width: 64px; height: 64px; }
+}
