@@ -32,6 +32,8 @@ import { useInstallPrompt } from '../lib/install';
 import { CURRENCIES, formatMoney, parseAmount, toInputString } from '../lib/money';
 import { navigate } from '../lib/router';
 import { useDiary } from '../lib/store';
+import { errorMessage, isApiError } from '../lib/sync/api';
+import { useSync } from '../lib/sync/SyncProvider';
 import type { Accent, Category, Journal, MoneyType, Settings as SettingsT } from '../lib/types';
 import { BackupFormatError, parseBackup, type BackupFile } from '../lib/vault';
 import '../styles/settings.css';
@@ -165,6 +167,7 @@ function AmountInput({
 
 function ChangePasswordModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { vault } = useDiary();
+  const sync = useSync();
   const toast = useToast();
   const [cur, setCur] = useState('');
   const [n1, setN1] = useState('');
@@ -191,7 +194,7 @@ function ChangePasswordModal({ open, onClose }: { open: boolean; onClose: () => 
     setBusy(true);
     setError(null);
     try {
-      await vault.changePassword(cur, n1);
+      await sync.changePassword(cur, n1);
       setBusy(false);
       setCur('');
       setN1('');
@@ -203,7 +206,7 @@ function ChangePasswordModal({ open, onClose }: { open: boolean; onClose: () => 
       if (err instanceof WrongKeyError) setError('Current password is wrong.');
       else {
         console.error(err);
-        setError('Could not change the password.');
+        setError(isApiError(err) ? errorMessage(err) : 'Could not change the password.');
       }
     }
   }
@@ -258,6 +261,7 @@ function ChangePasswordModal({ open, onClose }: { open: boolean; onClose: () => 
 
 function RecoveryKeyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { vault } = useDiary();
+  const sync = useSync();
   const toast = useToast();
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
@@ -278,13 +282,13 @@ function RecoveryKeyModal({ open, onClose }: { open: boolean; onClose: () => voi
     setBusy(true);
     setError(null);
     try {
-      setKey(await vault.resetRecoveryKey(pw));
+      setKey(await sync.resetRecoveryKey(pw));
       setPw('');
     } catch (err) {
       if (err instanceof WrongKeyError) setError('Wrong password.');
       else {
         console.error(err);
-        setError('Could not create a new recovery key.');
+        setError(isApiError(err) ? errorMessage(err) : 'Could not create a new recovery key.');
       }
     } finally {
       setBusy(false);
