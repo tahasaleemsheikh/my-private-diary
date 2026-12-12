@@ -24,7 +24,6 @@ import {
   Config,
   ConsoleLog,
   DigitalAssetLinks,
-  GradleWrapper,
   JarSigner,
   JdkHelper,
   KeyTool,
@@ -47,6 +46,12 @@ const signingDir = join(tools, 'signing');
 const keystorePath = join(signingDir, 'my-private-diary.keystore');
 const passwordFile = join(signingDir, 'keystore-password.txt');
 
+// Bubblewrap runs `keytool`, `java` and Gradle by name: put this JDK first on the PATH.
+process.env.JAVA_HOME = jdkPath;
+for (const key of Object.keys(process.env).filter((k) => k.toUpperCase() === 'PATH')) {
+  process.env[key] = join(jdkPath, 'bin') + (process.platform === 'win32' ? ';' : ':') + process.env[key];
+}
+
 const buildDir = join(here, 'build');
 const projectDir = join(buildDir, 'project');
 
@@ -60,7 +65,7 @@ function sdkmanager(...args) {
   execFileSync('cmd.exe', ['/c', bat, `--sdk_root=${sdkPath}`, ...args], {
     env: { ...process.env, JAVA_HOME: jdkPath },
     input: 'y\n'.repeat(50), // accept the SDK licences
-    stdio: ['pipe', 'inherit', 'inherit'],
+    stdio: ['pipe', 'ignore', 'inherit'],
   });
 }
 
@@ -116,9 +121,13 @@ async function main() {
   await twa.saveToFile(join(buildDir, 'twa-manifest.json'));
 
   log.info('Building with Gradle (the first run downloads Gradle, so it takes a while)…');
-  const gradle = new GradleWrapper(process, sdk, projectDir);
-  await gradle.assembleRelease();
-  await gradle.bundleRelease();
+  // Run the project's Gradle wrapper by full path (Windows may not search the current folder).
+  const gradlew = join(projectDir, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
+  const gradle = (...tasks) =>
+    process.platform === 'win32'
+      ? execFileSync('cmd.exe', ['/c', gradlew, ...tasks], { cwd: projectDir, env: sdk.getEnv(), stdio: 'inherit' })
+      : execFileSync(gradlew, tasks, { cwd: projectDir, env: sdk.getEnv(), stdio: 'inherit' });
+  gradle('assembleRelease', 'bundleRelease', '--stacktrace');
 
   const unsigned = join(projectDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release-unsigned.apk');
   const aligned = join(buildDir, 'app-release-aligned.apk');
@@ -147,6 +156,10 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err);
+  // Tool errors echo the command line, which contains the keystore password: never print it.
+  let text = String(err?.stack ?? err);
+  if (existsSync(passwordFile)) text = text.replaceAll(readFileSync(passwordFile, 'utf8').trim(), '***');
+  if (process.env.KEYSTORE_PASSWORD) text = text.replaceAll(process.env.KEYSTORE_PASSWORD, '***');
+  console.error(text);
   process.exit(1);
 });

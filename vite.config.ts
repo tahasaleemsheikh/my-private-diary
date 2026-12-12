@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 // For GitHub Pages set BASE_PATH=/<repo-name>/ when building.
 const base = process.env.BASE_PATH ?? '/';
 // Where the sync server runs during `npm run dev` (the app calls /api/... and Vite forwards it).
+// Android app shortcuts (long-press the icon) need an icon each.
+const shortcutIcon = { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' };
 const devApi = process.env.DEV_API_URL ?? 'http://localhost:8787';
 
 export default defineConfig({
@@ -31,9 +33,9 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         shortcuts: [
-          { name: 'New diary entry', short_name: 'Write', url: base + '#/entry/new' },
-          { name: 'Add expense', short_name: 'Expense', url: base + '#/expense/new' },
-          { name: 'New note', short_name: 'Note', url: base + '#/note/new' },
+          { name: 'New diary entry', short_name: 'Write', url: base + '#/entry/new', icons: [shortcutIcon] },
+          { name: 'Add expense', short_name: 'Expense', url: base + '#/expense/new', icons: [shortcutIcon] },
+          { name: 'New note', short_name: 'Note', url: base + '#/note/new', icons: [shortcutIcon] },
         ],
         // "Share" from other Android apps straight into a new diary entry.
         share_target: {
