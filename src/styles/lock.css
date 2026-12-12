@@ -1,0 +1,130 @@
+/* Lock, welcome and setup screens */
+.lock-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px calc(24px + var(--safe-bottom));
+  background:
+    radial-gradient(1200px 500px at 50% -10%, var(--accent-weak), transparent 70%),
+    var(--bg);
+}
+.lock-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 20px 22px;
+}
+@media (min-width: 520px) {
+  .lock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 36px 32px 28px;
+  }
+}
+.lock-back { position: absolute; top: 10px; left: 8px; }
+.lock-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 4px; }
+.lock-brand h1 { font-size: 26px; letter-spacing: -0.01em; }
+.lock-brand p { margin: 0; max-width: 34ch; }
+.lock-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent);
+  margin-bottom: 6px;
+}
+.lock-benefits { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.lock-benefits li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: var(--text-2); }
+.lock-benefits strong { color: var(--text); font-weight: 650; }
+.lock-benefit-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+.lock-foot { margin-top: 18px; display: flex; align-items: center; gap: 6px; }
+.lock-error { text-align: center; font-weight: 600; }
+.lock-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-weight: 550;
+  min-height: 48px;
+}
+.lock-check input { width: 22px; height: 22px; accent-color: var(--accent); flex-shrink: 0; margin: 0; }
+.banner-icon { flex-shrink: 0; margin-top: 2px; }
+
+/* Password field */
+.pw-wrap { position: relative; }
+.pw-input { padding-right: 52px; }
+.pw-toggle { position: absolute; right: 1px; top: 50%; transform: translateY(-50%); }
+.pw-strength { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
+.pw-bars { display: flex; gap: 4px; flex: 1; max-width: 160px; }
+.pw-bars span { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); }
+.pw-strength[data-score='0'] .pw-bars .on,
+.pw-strength[data-score='1'] .pw-bars .on { background: var(--danger); }
+.pw-strength[data-score='2'] .pw-bars .on { background: var(--warning); }
+.pw-strength[data-score='3'] .pw-bars .on,
+.pw-strength[data-score='4'] .pw-bars .on { background: var(--good-text); }
+
+/* Recovery key */
+.rk-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface-2);
+}
+.rk-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 4px;
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Roboto Mono', monospace;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  user-select: all;
+  -webkit-user-select: all;
+  word-break: break-all;
+}
+.rk-group { white-space: nowrap; }
+.rk-dash { color: var(--text-3); margin-right: 4px; }
+.rk-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rk-input {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Roboto Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rk-input::placeholder { text-transform: none; letter-spacing: 0; font-size: 14px; }
+
+/* Wrong password shake */
+.shake { animation: shake 0.4s ease; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
