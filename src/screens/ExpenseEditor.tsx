@@ -159,6 +159,7 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
             startMonth: addMonths(monthOf(date), 1),
             lastMonth: monthOf(date),
             active: true,
+            walletId,
             createdAt: now,
             updatedAt: now,
           });

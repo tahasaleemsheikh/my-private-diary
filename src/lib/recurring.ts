@@ -32,6 +32,7 @@ export function dueRecurring(
         method: rule.method,
         date,
         recurringId: rule.id,
+        walletId: rule.walletId ?? null,
         createdAt: now,
         updatedAt: now,
       });

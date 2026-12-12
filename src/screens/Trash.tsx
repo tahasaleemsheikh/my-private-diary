@@ -1,4 +1,4 @@
-import { BookOpen, Notebook, Repeat, RotateCcw, StickyNote, Trash2, Wallet } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Notebook, Repeat, RotateCcw, StickyNote, Trash2, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { EmptyState, TopBar, useConfirm, useMoney, useToast } from '../components/ui';
 import { formatMedium, timeAgo } from '../lib/dates';
@@ -41,6 +41,17 @@ function describe(
       const c = cats.get(r.categoryId) ?? UNKNOWN_CATEGORY;
       return { icon: <Repeat size={20} />, title: r.note || c.name, sub: money(r.amount), kind: 'Recurring payment' };
     }
+    case 'wallet':
+      return { icon: <span aria-hidden="true">{r.emoji}</span>, title: r.name, sub: '', kind: 'Wallet' };
+    case 'transfer':
+      return {
+        icon: <ArrowLeftRight size={20} />,
+        title: r.note || 'Transfer',
+        sub: `${money(r.amount)} · ${formatMedium(r.date)}`,
+        kind: 'Transfer',
+      };
+    case 'goal':
+      return { icon: <span aria-hidden="true">{r.emoji}</span>, title: r.name, sub: money(r.target), kind: 'Savings goal' };
     default:
       return { icon: <Wallet size={20} />, title: 'Item', sub: '', kind: '' };
   }

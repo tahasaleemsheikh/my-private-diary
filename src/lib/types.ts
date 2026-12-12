@@ -132,6 +132,8 @@ export interface Recurring extends BaseRecord {
   /** Last month already generated, YYYY-MM, or '' */
   lastMonth: string;
   active: boolean;
+  /** Wallet the generated expenses use. */
+  walletId?: string | null;
 }
 
 export interface ChecklistItem {
