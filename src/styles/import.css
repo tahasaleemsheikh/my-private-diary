@@ -1,0 +1,37 @@
+/* Bank statement import */
+
+.import-page .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+.import-privacy { margin: 0; }
+.import-toggle { align-self: flex-start; padding: 2px 0; }
+
+.import-columns {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+/* The preview scrolls inside its own box, so the page never scrolls sideways. */
+.import-list {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.import-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 12px; border-bottom: 1px solid var(--border);
+}
+.import-row:last-child { border-bottom: 0; }
+.import-row.off .import-main { opacity: 0.55; }
+.import-check { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--accent); }
+.import-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.import-top { gap: 10px; min-width: 0; }
+.import-desc { font-weight: 550; min-width: 0; }
+.import-amt { font-weight: 650; white-space: nowrap; flex-shrink: 0; }
+.import-meta { gap: 8px; flex-wrap: wrap; align-items: center; }
+.import-badge {
+  font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  background: var(--warning-weak); color: var(--text);
+}
+.import-cat.input-sm {
+  margin-left: auto; width: auto; max-width: 100%; min-width: 0;
+  padding: 4px 8px; font-size: 13.5px; height: auto;
+}

@@ -6,9 +6,10 @@ import { addDays, addMonths, monthOf, todayStr } from '../lib/dates';
 import { PAY_METHODS, newId } from '../lib/defaults';
 import { pickFile, processImage } from '../lib/files';
 import { parseAmount, toInputString } from '../lib/money';
+import { REASONS, reasonOf, toggleReason } from '../lib/reasons';
 import { goBack, navigate } from '../lib/router';
 import { useDiary } from '../lib/store';
-import type { Expense, MoneyType, PayMethod, PhotoRef, Recurring } from '../lib/types';
+import type { Expense, MoneyType, PayMethod, PhotoRef, Recurring, SpendReason } from '../lib/types';
 import { lastUsedWalletId } from '../lib/wallets';
 import '../styles/money.css';
 import '../styles/wallets.css';
@@ -51,6 +52,9 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
   });
   const [note, setNote] = useState(existing?.note ?? '');
   const [method, setMethod] = useState<PayMethod | null>(existing?.method ?? null);
+  const [reason, setReason] = useState<SpendReason | null>(() =>
+    existing?.type === 'expense' ? (existing.reason ?? null) : null,
+  );
   const [repeat, setRepeat] = useState(false);
   const [busy, setBusy] = useState(false);
   const [walletId, setWalletId] = useState<string | null>(() => {
@@ -122,6 +126,7 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
 
   const changeType = (t: MoneyType) => {
     setType(t);
+    if (t === 'income') setReason(null);
     const cat = settings.categories.find((c) => c.id === categoryId);
     if (cat && cat.type !== t) setCategoryId(null);
   };
@@ -135,7 +140,7 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
     setBusy(true);
     try {
       const now = Date.now();
-      const extra = { walletId, photos };
+      const extra = { walletId, photos, reason: type === 'expense' ? reason : null };
       if (existing) {
         await save({ ...existing, type, amount, categoryId, date, note: note.trim(), method, ...extra });
         // Receipts removed while editing are deleted only now that the change is saved.
@@ -282,6 +287,22 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
               Yesterday
             </Chip>
           </div>
+
+          {type === 'expense' && (
+            <div>
+              <div className="field-label" id="reason-label">
+                Why? <span className="muted small">(optional)</span>
+              </div>
+              <div className="row-wrap reason-row" role="group" aria-labelledby="reason-label">
+                {REASONS.map((r) => (
+                  <Chip key={r.value} active={reason === r.value} onClick={() => setReason(toggleReason(reason, r.value))}>
+                    <span aria-hidden="true">{r.emoji}</span> {r.label}
+                  </Chip>
+                ))}
+              </div>
+              {reason && <div className="small muted reason-hint">{reasonOf(reason)?.hint}</div>}
+            </div>
+          )}
 
           <Field label="Note">
             <input

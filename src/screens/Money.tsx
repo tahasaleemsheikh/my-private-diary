@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarClock, ChevronLeft, ChevronRight, Download, Landmark, PiggyBank, Repeat, Wallet } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, Download, FileUp, Landmark, PiggyBank, Repeat, Wallet } from 'lucide-react';
 import { BudgetMeter, ColumnChart, RankedBars, StatTile } from '../components/charts';
 import { BillsDueList, billsTotal } from '../components/money/BillsDue';
 import { GoalMeter } from '../components/money/GoalMeter';
@@ -8,10 +8,11 @@ import { allBalances, netWorth, topGoal, upcomingBills } from '../lib/wallets';
 import { addMonths, formatMonth, formatMonthShort, friendlyDate, monthOf, todayStr } from '../lib/dates';
 import { PAY_METHODS, UNKNOWN_CATEGORY } from '../lib/defaults';
 import { expensesToCsv, shareOrDownload } from '../lib/files';
+import { REASONS, reasonOf } from '../lib/reasons';
 import { navigate } from '../lib/router';
 import { averagePerDay, monthSummary, monthlyTotals } from '../lib/stats';
 import { useDiary } from '../lib/store';
-import type { Category, Expense } from '../lib/types';
+import type { Category, Expense, SpendReason } from '../lib/types';
 import '../styles/money.css';
 import '../styles/wallets.css';
 
@@ -29,9 +30,11 @@ export default function Money({ query }: { query: URLSearchParams }) {
   const month = MONTH_RE.test(qMonth) ? qMonth : thisMonth;
   const [catFilter, setCatFilter] = useState<string | null>(null);
   const [walletFilter, setWalletFilter] = useState<string | null>(null);
+  const [reasonFilter, setReasonFilter] = useState<SpendReason | null>(null);
 
   const setMonth = (m: string) => {
     setCatFilter(null);
+    setReasonFilter(null);
     navigate(m === thisMonth ? '/money' : `/money?month=${m}`, { replace: true });
   };
 
@@ -59,9 +62,11 @@ export default function Money({ query }: { query: URLSearchParams }) {
     const used = new Set(monthItems.map((x) => x.walletId).filter(Boolean) as string[]);
     return wallets.filter((w) => !w.archived || used.has(w.id));
   }, [wallets, monthItems]);
+  const usedReasons = REASONS.filter((r) => monthItems.some((x) => x.type === 'expense' && x.reason === r.value));
   const hasUnassigned = monthItems.some((x) => !x.walletId || !walletNames.has(x.walletId));
   const listItems = monthItems.filter((x) => {
     if (catFilter && (x.categoryId !== catFilter || x.type !== 'expense')) return false;
+    if (reasonFilter && (x.type !== 'expense' || x.reason !== reasonFilter)) return false;
     if (walletFilter === NO_WALLET) return !x.walletId || !walletNames.has(x.walletId);
     if (walletFilter) return x.walletId === walletFilter;
     return true;
@@ -102,6 +107,9 @@ export default function Money({ query }: { query: URLSearchParams }) {
           <>
             <button className="icon-btn" aria-label="Recurring payments" title="Recurring payments" onClick={() => navigate('/recurring')}>
               <Repeat size={21} />
+            </button>
+            <button className="icon-btn" aria-label="Import bank statement" title="Import bank statement" onClick={() => navigate('/import')}>
+              <FileUp size={21} />
             </button>
             <button className="icon-btn" aria-label="Export CSV" title="Export CSV" onClick={() => void exportCsv()}>
               <Download size={21} />
@@ -316,6 +324,16 @@ export default function Money({ query }: { query: URLSearchParams }) {
                 )}
               </div>
             )}
+            {usedReasons.length > 0 && (
+              <div className="row-wrap reason-filter" role="group" aria-label="Filter by reason">
+                <span className="small muted">Why:</span>
+                {usedReasons.map((r) => (
+                  <Chip key={r.value} active={reasonFilter === r.value} onClick={() => setReasonFilter(reasonFilter === r.value ? null : r.value)}>
+                    <span aria-hidden="true">{r.emoji}</span> {r.label}
+                  </Chip>
+                ))}
+              </div>
+            )}
             {groups.length === 0 && <p className="small muted center">Nothing matches this filter.</p>}
             {groups.map(([date, items]) => {
               const daySpent = items.reduce((s, x) => s + (x.type === 'expense' ? x.amount : 0), 0);
@@ -329,6 +347,7 @@ export default function Money({ query }: { query: URLSearchParams }) {
                     {items.map((x) => {
                       const cat = catOf(x.categoryId);
                       const w = x.walletId ? walletNames.get(x.walletId) : undefined;
+                      const why = x.type === 'expense' ? reasonOf(x.reason) : undefined;
                       const sub = [
                         x.note ? cat.name : null,
                         w ? w.name : methodLabel(x.method),
@@ -343,7 +362,14 @@ export default function Money({ query }: { query: URLSearchParams }) {
                             {cat.emoji}
                           </span>
                           <span className="grow">
-                            <span className="block truncate tx-title">{x.note || cat.name}</span>
+                            <span className="block truncate tx-title">
+                              {x.note || cat.name}
+                              {why && (
+                                <span className="tx-reason" role="img" aria-label={'Why: ' + why.label} title={why.label}>
+                                  {why.emoji}
+                                </span>
+                              )}
+                            </span>
                             {sub && <span className="block small muted truncate">{sub}</span>}
                           </span>
                           <span className={'tx-amt num' + (x.type === 'income' ? ' good' : '')}>

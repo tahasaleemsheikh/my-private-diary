@@ -72,7 +72,7 @@ const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` 
 
 export function expensesToCsv(expenses: Expense[], categories: Category[], currency: string): string {
   const cats = new Map(categories.map((c) => [c.id, c.name]));
-  const rows = [['Date', 'Type', 'Category', 'Amount', 'Currency', 'Method', 'Note']];
+  const rows = [['Date', 'Type', 'Category', 'Amount', 'Currency', 'Method', 'Why', 'Note']];
   for (const x of [...expenses].sort((a, b) => a.date.localeCompare(b.date))) {
     rows.push([
       x.date,
@@ -81,6 +81,7 @@ export function expensesToCsv(expenses: Expense[], categories: Category[], curre
       (x.type === 'expense' ? '-' : '') + toInputString(x.amount, currency),
       currency,
       x.method ?? '',
+      x.reason ?? '',
       x.note,
     ]);
   }
