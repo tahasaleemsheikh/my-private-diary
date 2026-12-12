@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAY_REASONS, dayData, dayNav, isValidDate, normalizeDay } from '../../src/lib/day';
+import { dayData, dayNav, isValidDate, normalizeDay } from '../../src/lib/day';
 import type { Entry, Expense, Note, Transfer } from '../../src/lib/types';
 
 const TODAY = '2026-12-12';
@@ -124,9 +124,5 @@ describe('what happened on a day', () => {
   it('is empty when nothing happened', () => {
     const day = dayData('2026-12-05', data);
     expect(day).toMatchObject({ entries: [], money: [], notes: [], transfers: [], spent: 0, earned: 0, empty: true });
-  });
-
-  it('has a label for every spending reason', () => {
-    expect(Object.keys(DAY_REASONS).sort()).toEqual(['impulse', 'need', 'planned', 'want']);
   });
 });

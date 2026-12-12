@@ -1,4 +1,5 @@
 import { toInputString } from './money';
+import { reasonOf } from './reasons';
 import type { Category, Entry, Expense, Note } from './types';
 
 export type HitKind = 'entry' | 'note' | 'expense';
@@ -73,7 +74,8 @@ export function searchAll(
   const cats = new Map(data.categories.map((c) => [c.id, c]));
   for (const x of data.expenses) {
     const cat = cats.get(x.categoryId);
-    const hay = `${x.note}\n${cat?.name ?? ''}\n${toInputString(x.amount, data.currency)}\n${x.type}`;
+    const why = x.type === 'expense' ? (reasonOf(x.reason)?.label ?? '') : '';
+    const hay = `${x.note}\n${cat?.name ?? ''}\n${toInputString(x.amount, data.currency)}\n${x.type}\n${why}`;
     if (matches(hay, ts)) {
       hits.push({
         kind: 'expense',

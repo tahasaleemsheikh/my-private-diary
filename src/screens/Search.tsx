@@ -2,9 +2,11 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BookOpen, Search as SearchIcon, StickyNote, Wallet, X } from 'lucide-react';
 import { EmptyState, Segmented, TopBar, useMoney } from '../components/ui';
 import { friendlyDate } from '../lib/dates';
+import { reasonOf } from '../lib/reasons';
 import { navigate } from '../lib/router';
 import { searchAll, type HitKind, type SearchHit } from '../lib/search';
 import { useDiary } from '../lib/store';
+import '../styles/money.css';
 import '../styles/search.css';
 
 type Filter = 'all' | HitKind;
@@ -69,6 +71,7 @@ export default function Search({ query }: { query: URLSearchParams }) {
     const rec = h.kind === 'expense' ? get(h.id) : undefined;
     const amount =
       rec && rec.kind === 'expense' ? (rec.type === 'income' ? '+' : '−') + money(rec.amount) : null;
+    const why = rec && rec.kind === 'expense' && rec.type === 'expense' ? reasonOf(rec.reason) : undefined;
     return (
       <button key={h.kind + h.id} className="list-row search-hit" onClick={() => navigate(path + h.id)}>
         <span className="list-icon" aria-hidden="true">
@@ -77,6 +80,11 @@ export default function Search({ query }: { query: URLSearchParams }) {
         <span className="grow">
           <span className="search-hit-title truncate block">
             <Highlight text={h.title} terms={terms} />
+            {why && (
+              <span className="tx-reason" role="img" aria-label={'Why: ' + why.label} title={why.label}>
+                {why.emoji}
+              </span>
+            )}
           </span>
           {h.snippet && (
             <span className="search-hit-snippet block">

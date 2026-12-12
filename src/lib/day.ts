@@ -1,6 +1,6 @@
 /** Everything that happened on one calendar day: diary, money and notes. Pure functions (tested). */
 import { addDays, parseDate, toDateStr } from './dates';
-import type { Entry, Expense, Note, SpendReason, Transfer } from './types';
+import type { Entry, Expense, Note, Transfer } from './types';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -75,11 +75,3 @@ export function dayData(
     empty: !entries.length && !money.length && !notes.length && !transfers.length,
   };
 }
-
-/** Labels for "why did I buy it" (kept local; matches the expense editor's choices). */
-export const DAY_REASONS: Record<SpendReason, { emoji: string; label: string }> = {
-  need: { emoji: '🧺', label: 'Need' },
-  want: { emoji: '🎁', label: 'Want' },
-  impulse: { emoji: '⚡', label: 'Impulse' },
-  planned: { emoji: '📅', label: 'Planned' },
-};

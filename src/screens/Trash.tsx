@@ -3,8 +3,10 @@ import type { ReactNode } from 'react';
 import { EmptyState, TopBar, useConfirm, useMoney, useToast } from '../components/ui';
 import { formatMedium, timeAgo } from '../lib/dates';
 import { TRASH_DAYS, UNKNOWN_CATEGORY } from '../lib/defaults';
+import { reasonOf, type ReasonInfo } from '../lib/reasons';
 import { useDiary } from '../lib/store';
 import type { AnyRecord, Category } from '../lib/types';
+import '../styles/money.css';
 import '../styles/settings.css';
 
 const DAY = 86_400_000;
@@ -13,7 +15,7 @@ function describe(
   r: AnyRecord,
   cats: Map<string, Category>,
   money: (minor: number) => string,
-): { icon: ReactNode; title: string; sub: string; kind: string } {
+): { icon: ReactNode; title: string; sub: string; kind: string; why?: ReasonInfo } {
   switch (r.kind) {
     case 'entry':
       return {
@@ -33,6 +35,7 @@ function describe(
         title: r.note || c.name,
         sub: `${r.type === 'income' ? '+' : '−'}${money(r.amount)} · ${formatMedium(r.date)}`,
         kind: r.type === 'income' ? 'Income' : 'Expense',
+        why: r.type === 'expense' ? reasonOf(r.reason) : undefined,
       };
     }
     case 'journal':
@@ -132,7 +135,14 @@ export default function Trash() {
                   <li key={r.id} className="list-row trash-row">
                     <span className="list-icon">{d.icon}</span>
                     <div className="grow trash-info">
-                      <span className="set-label truncate block">{d.title}</span>
+                      <span className="set-label truncate block">
+                        {d.title}
+                        {d.why && (
+                          <span className="tx-reason" role="img" aria-label={'Why: ' + d.why.label} title={d.why.label}>
+                            {d.why.emoji}
+                          </span>
+                        )}
+                      </span>
                       <span className="small muted block">
                         {d.kind}
                         {d.sub && ` · ${d.sub}`}

@@ -3,8 +3,9 @@ import { ArrowLeftRight, CalendarDays, ChevronLeft, ChevronRight, PenLine, Stick
 import { EntryCard } from '../components/diary/EntryCard';
 import { EmptyState, TopBar, useMoney } from '../components/ui';
 import { formatLong, friendlyDate, todayStr, weekdayLong } from '../lib/dates';
-import { DAY_REASONS, dayData, dayNav, normalizeDay } from '../lib/day';
+import { dayData, dayNav, normalizeDay } from '../lib/day';
 import { UNKNOWN_CATEGORY } from '../lib/defaults';
+import { reasonOf } from '../lib/reasons';
 import { navigate } from '../lib/router';
 import { useDiary } from '../lib/store';
 import type { Category, Note } from '../lib/types';
@@ -115,7 +116,7 @@ export default function DayView({ date: asked }: { date: string | null }) {
                   <div className="list">
                     {day.money.map((x) => {
                       const cat = catOf(x.categoryId);
-                      const why = x.type === 'expense' && x.reason ? DAY_REASONS[x.reason] : null;
+                      const why = x.type === 'expense' ? reasonOf(x.reason) : undefined;
                       return (
                         <button key={x.id} className="list-row" onClick={() => navigate('/expense/' + x.id)}>
                           <span className="list-icon" aria-hidden="true">

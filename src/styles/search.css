@@ -3,7 +3,8 @@
   position: absolute; left: 15px; top: 50%; transform: translateY(-50%);
   color: var(--text-3); pointer-events: none;
 }
-.search-input { min-height: 54px; font-size: 18px; border-radius: 16px; padding-left: 46px; padding-right: 46px; }
+/* Scoped under .search-box so it always beats the general .input padding, whatever order the CSS loads in. */
+.search-box .search-input { min-height: 54px; font-size: 18px; border-radius: 16px; padding-left: 46px; padding-right: 46px; }
 .search-input::-webkit-search-cancel-button { display: none; }
 .search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; }
 .search-filters { margin-bottom: 16px; overflow-x: auto; }

@@ -25,12 +25,19 @@ const notes: Note[] = [
   },
 ];
 
-const categories: Category[] = [{ id: 'cat-groceries', name: 'Groceries', emoji: '🛒', type: 'expense' }];
+const categories: Category[] = [
+  { id: 'cat-groceries', name: 'Groceries', emoji: '🛒', type: 'expense' },
+  { id: 'cat-snacks', name: 'Snacks', emoji: '🍫', type: 'expense' },
+];
 
 const expenses: Expense[] = [
   {
     id: 'x1', kind: 'expense', createdAt: 1, updatedAt: 1, type: 'expense', amount: 150000,
     categoryId: 'cat-groceries', date: '2026-12-08', note: 'Weekly shop', method: 'cash',
+  },
+  {
+    id: 'x2', kind: 'expense', createdAt: 1, updatedAt: 1, type: 'expense', amount: 4500,
+    categoryId: 'cat-snacks', date: '2026-12-07', note: 'Chocolate', method: 'card', reason: 'impulse',
   },
 ];
 
@@ -61,6 +68,12 @@ describe('searchAll', () => {
     expect(searchAll('weekly', data).map((h) => h.id)).toEqual(['x1']);
     expect(searchAll('1500', data).map((h) => h.id)).toEqual(['x1']);
     expect(searchAll('groceries', data).map((h) => h.kind).sort()).toEqual(['expense', 'note']);
+  });
+
+  it('finds expenses by their spending reason', () => {
+    expect(searchAll('impulse', data).map((h) => h.id)).toEqual(['x2']);
+    expect(searchAll('IMPULSE choc', data).map((h) => h.id)).toEqual(['x2']);
+    expect(searchAll('planned', data)).toEqual([]);
   });
 
   it('gives untitled items a readable title', () => {
