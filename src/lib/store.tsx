@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { WrongKeyError } from './crypto';
 import { todayStr } from './dates';
+import { currencyDigits } from './money';
 import { DEFAULT_JOURNAL_ID, SETTINGS_ID, TRASH_DAYS, defaultJournal, defaultSettings } from './defaults';
 import { dueRecurring } from './recurring';
 import type { AnyRecord, Entry, Expense, Journal, Note, Recurring, Settings } from './types';
@@ -43,6 +44,11 @@ export interface DiaryApi {
   save<T extends AnyRecord>(rec: T): Promise<T>;
   saveMany(recs: AnyRecord[]): Promise<void>;
   updateSettings(patch: Partial<Settings>): Promise<void>;
+  /**
+   * Switches currency, keeping every amount's written value (Rs 1,250 -> $1,250.00).
+   * Needed because currencies store different numbers of decimals.
+   */
+  changeCurrency(code: string): Promise<void>;
   moveToTrash(id: string): Promise<void>;
   restoreFromTrash(id: string): Promise<void>;
   /** Permanently deletes records (and an entry's photos). */
@@ -346,6 +352,26 @@ export function DiaryProvider({ children, dbName }: { children: ReactNode; dbNam
         const cur = (recordsRef.current.get(SETTINGS_ID) as Settings | undefined) ?? defaultSettings();
         const next = await save({ ...cur, ...patch });
         applyTheme(next.theme, next.accent);
+      },
+      async changeCurrency(code) {
+        const cur = (recordsRef.current.get(SETTINGS_ID) as Settings | undefined) ?? defaultSettings();
+        if (cur.currency === code) return;
+        const shift = currencyDigits(code) - currencyDigits(cur.currency);
+        const scale = (n: number) => (shift >= 0 ? n * 10 ** shift : Math.round(n / 10 ** -shift));
+        const writes: AnyRecord[] = [];
+        if (shift !== 0) {
+          for (const r of recordsRef.current.values()) {
+            if (r.kind === 'expense' || r.kind === 'recurring') writes.push({ ...r, amount: Math.max(1, scale(r.amount)) });
+          }
+        }
+        const budgets = Object.fromEntries(Object.entries(cur.categoryBudgets).map(([k, v]) => [k, scale(v)]));
+        writes.push({
+          ...cur,
+          currency: code,
+          monthlyBudget: cur.monthlyBudget == null ? null : scale(cur.monthlyBudget),
+          categoryBudgets: budgets,
+        });
+        await saveMany(writes);
       },
       async moveToTrash(id) {
         const r = recordsRef.current.get(id);

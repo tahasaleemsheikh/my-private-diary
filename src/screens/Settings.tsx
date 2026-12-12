@@ -568,7 +568,7 @@ function InstallRow() {
 }
 
 function MainSettings() {
-  const { settings, updateSettings, journals, recurring, trash, entries, expenses, vault, lock } = useDiary();
+  const { settings, updateSettings, changeCurrency, journals, recurring, trash, entries, expenses, vault, lock } = useDiary();
   const toast = useToast();
   const [modal, setModal] = useState<'password' | 'recovery' | 'delete' | null>(null);
   const [mergeFile, setMergeFile] = useState<BackupFile | null>(null);
@@ -739,12 +739,12 @@ function MainSettings() {
         </Section>
 
         <Section title="Money">
-          <ControlRow label="Currency" description="Changing it does not convert amounts you already saved.">
+          <ControlRow label="Currency" description="Amounts keep their numbers (no exchange-rate conversion).">
             <select
               className="select set-select"
               aria-label="Currency"
               value={settings.currency}
-              onChange={(e) => set({ currency: e.target.value })}
+              onChange={(e) => void changeCurrency(e.target.value)}
             >
               {CURRENCIES.map((c) => (
                 <option key={c.code} value={c.code}>
