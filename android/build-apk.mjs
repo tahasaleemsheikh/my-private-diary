@@ -24,7 +24,6 @@ import {
   Config,
   ConsoleLog,
   DigitalAssetLinks,
-  JarSigner,
   JdkHelper,
   KeyTool,
   TwaGenerator,
@@ -127,18 +126,35 @@ async function main() {
     process.platform === 'win32'
       ? execFileSync('cmd.exe', ['/c', gradlew, ...tasks], { cwd: projectDir, env: sdk.getEnv(), stdio: 'inherit' })
       : execFileSync(gradlew, tasks, { cwd: projectDir, env: sdk.getEnv(), stdio: 'inherit' });
-  gradle('assembleRelease', 'bundleRelease', '--stacktrace');
+  gradle('assembleRelease', 'bundleRelease', '--stacktrace', '--no-daemon'); // no daemon: it would lock the project folder for the next build
 
   const unsigned = join(projectDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release-unsigned.apk');
   const aligned = join(buildDir, 'app-release-aligned.apk');
   const apk = join(buildDir, 'my-private-diary.apk');
-  await sdk.zipalign(unsigned, aligned);
-  await sdk.apksigner(keystorePath, password, KEY_ALIAS, password, aligned, apk);
+  // Align and sign with the tools directly: Bubblewrap's helpers don't quote paths, which breaks when the
+  // project folder has spaces. The password goes in through an environment variable, never the command line.
+  const buildTools = join(sdkPath, 'build-tools', '36.1.0');
+  const java = join(jdkPath, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+  const signEnv = { ...process.env, DIARY_KS_PASS: password };
+  const run = (cmd, args) => execFileSync(cmd, args, { env: signEnv, stdio: ['ignore', 'ignore', 'inherit'] });
   rmSync(aligned, { force: true });
+  run(join(buildTools, process.platform === 'win32' ? 'zipalign.exe' : 'zipalign'), ['-f', '-p', '4', unsigned, aligned]);
+  run(java, [
+    '-jar', join(buildTools, 'lib', 'apksigner.jar'), 'sign',
+    '--ks', keystorePath, '--ks-key-alias', KEY_ALIAS,
+    '--ks-pass', 'env:DIARY_KS_PASS', '--key-pass', 'env:DIARY_KS_PASS',
+    '--out', apk, aligned,
+  ]);
+  run(java, ['-jar', join(buildTools, 'lib', 'apksigner.jar'), 'verify', apk]);
+  rmSync(aligned, { force: true });
+  rmSync(`${apk}.idsig`, { force: true });
 
   const bundle = join(projectDir, 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab');
   const aab = join(buildDir, 'my-private-diary.aab');
-  await new JarSigner(jdk).sign({ path: keystorePath, alias: KEY_ALIAS }, password, password, bundle, aab);
+  run(join(jdkPath, 'bin', process.platform === 'win32' ? 'jarsigner.exe' : 'jarsigner'), [
+    '-keystore', keystorePath, '-storepass:env', 'DIARY_KS_PASS', '-keypass:env', 'DIARY_KS_PASS',
+    '-sigalg', 'SHA256withRSA', '-digestalg', 'SHA-256', '-signedjar', aab, bundle, KEY_ALIAS,
+  ]);
 
   const info = await keytool.keyInfo(keyOpts);
   const sha256 = info.fingerprints.get('SHA256');
