@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
-import { BarChart3, ChevronRight, Download, Lock, Repeat, Search, Settings, ShieldCheck, Trash2 } from 'lucide-react';
+import { BarChart3, ChevronRight, Crown, Download, Lock, Repeat, Search, Settings, ShieldCheck, Trash2 } from 'lucide-react';
+import { PlanBadge } from '../components/sync/PlanBadge';
+import { SyncIcon, syncStatusText, useNow } from '../components/sync/SyncBadge';
 import { TopBar, useToast } from '../components/ui';
 import { APP_NAME, APP_VERSION } from '../lib/defaults';
 import { useInstallPrompt } from '../lib/install';
 import { navigate } from '../lib/router';
 import { useDiary } from '../lib/store';
+import { useSync } from '../lib/sync/SyncProvider';
 
 function Row({
   icon,
@@ -40,11 +43,28 @@ export default function More() {
   const { canInstall, installed, install } = useInstallPrompt();
   const toast = useToast();
   const activeRecurring = recurring.filter((r) => r.active).length;
+  const sync = useSync();
+  const now = useNow();
 
   return (
     <div className="screen">
       <TopBar title="More" />
       <div className="content stack-lg">
+        <div className="list">
+          <Row
+            icon={<SyncIcon status={sync.status} size={20} />}
+            label="Account & sync"
+            hint={syncStatusText(sync, now)}
+            onClick={() => navigate('/account')}
+          />
+          <Row
+            icon={<Crown size={20} />}
+            label="Premium"
+            hint={sync.user ? <PlanBadge user={sync.user} /> : undefined}
+            onClick={() => navigate('/premium')}
+          />
+        </div>
+
         <div className="list">
           <Row icon={<BarChart3 size={20} />} label="Insights" onClick={() => navigate('/insights')} />
           <Row icon={<Search size={20} />} label="Search" onClick={() => navigate('/search')} />

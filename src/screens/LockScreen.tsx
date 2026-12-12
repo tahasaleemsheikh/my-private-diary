@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { AlertTriangle, ArrowLeft, KeyRound, Lock, NotebookPen, ShieldCheck, Smartphone, WifiOff } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Cloud, KeyRound, Lock, NotebookPen, ShieldCheck, Smartphone, WifiOff } from 'lucide-react';
+import { BiometricUnlockButton } from '../components/BiometricUnlock';
 import { PasswordField, RecoveryKeyBox, recoveryKeyText } from '../components/PasswordField';
+import { SignInForm } from '../components/sync/SignInForm';
 import { Field, Spinner, useToast } from '../components/ui';
 import { WrongKeyError, isValidRecoveryKey } from '../lib/crypto';
 import { greeting } from '../lib/dates';
@@ -8,7 +10,9 @@ import { APP_NAME } from '../lib/defaults';
 import { downloadBlob, pickFile } from '../lib/files';
 import { CURRENCIES, guessCurrency } from '../lib/money';
 import { useDiary } from '../lib/store';
-import { BackupFormatError, parseBackup } from '../lib/vault';
+import { BackupFormatError, Vault, parseBackup } from '../lib/vault';
+import { errorMessage } from '../lib/sync/api';
+import { recoverEverywhere, signInNewDevice } from '../lib/sync/account';
 import '../styles/lock.css';
 
 const MIN_PASSWORD = 8;
@@ -25,7 +29,7 @@ function LockLayout({ children, onBack }: { children: ReactNode; onBack?: () => 
         {children}
       </div>
       <p className="lock-foot tiny faint">
-        <Lock size={12} /> Encrypted on this device · No account · No tracking
+        <Lock size={12} /> Encrypted on this device · No account needed · No tracking
       </p>
     </div>
   );
@@ -44,10 +48,10 @@ function LockBrand({ icon, title, subtitle }: { icon?: ReactNode; title: string;
 // ---------------------------------------------------------------------------
 // Welcome + setup
 
-type SetupStep = 'intro' | 'password' | 'recovery' | 'personal';
+type SetupStep = 'intro' | 'password' | 'recovery' | 'personal' | 'signin';
 
 function Welcome() {
-  const { createVault, finishSetup, restoreBackup } = useDiary();
+  const { createVault, finishSetup, restoreBackup, getDb, openVault } = useDiary();
   const toast = useToast();
   const [step, setStep] = useState<SetupStep>('intro');
   const [pw, setPw] = useState('');
@@ -57,6 +61,7 @@ function Welcome() {
   const [saved, setSaved] = useState(false);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState(() => guessCurrency());
+  const [signInError, setSignInError] = useState<string | null>(null);
 
   const tooShort = pw.length > 0 && pw.length < MIN_PASSWORD;
   const mismatch = pw2.length > 0 && pw !== pw2;
@@ -121,6 +126,46 @@ function Welcome() {
     }
   }
 
+  async function signIn(email: string, password: string) {
+    setBusy(true);
+    setSignInError(null);
+    try {
+      const db = getDb();
+      const vault = await signInNewDevice(db, email, password);
+      await openVault(vault);
+      toast('Signed in. Your diary is syncing.');
+    } catch (err) {
+      console.error(err);
+      // A half-created diary would block a second try: remove it if sign-in did not finish.
+      try {
+        const db = getDb();
+        if (await Vault.hasVault(db)) await Vault.wipe(db);
+      } catch {
+        /* ignore */
+      }
+      setSignInError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  if (step === 'signin') {
+    return (
+      <LockLayout onBack={busy ? undefined : () => setStep('intro')}>
+        <LockBrand
+          icon={<Cloud size={28} />}
+          title="Sign in"
+          subtitle="Use the email and password of your sync account. Your diary downloads and is decrypted on this device."
+        />
+        <SignInForm
+          onSubmit={(e, p) => void signIn(e, p)}
+          busy={busy}
+          error={signInError}
+          busyLabel="Signing in and downloading your diary…"
+        />
+      </LockLayout>
+    );
+  }
+
   if (step === 'intro') {
     return (
       <LockLayout>
@@ -153,6 +198,9 @@ function Welcome() {
         </ul>
         <button className="btn btn-primary btn-lg btn-block" onClick={() => setStep('password')}>
           Get started
+        </button>
+        <button className="btn btn-ghost btn-block" onClick={() => setStep('signin')}>
+          I already have an account
         </button>
         <button className="btn btn-ghost btn-block" onClick={() => void restore()}>
           Restore from a backup
@@ -261,7 +309,7 @@ function Welcome() {
 // Unlock + recover
 
 function Unlock() {
-  const { unlock, recover } = useDiary();
+  const { unlock, getDb, openVault } = useDiary();
   const toast = useToast();
   const [mode, setMode] = useState<'unlock' | 'recover'>('unlock');
   const [pw, setPw] = useState('');
@@ -314,8 +362,15 @@ function Unlock() {
     setBusy(true);
     setError(null);
     try {
-      await recover(rk, npw);
-      toast('Password reset. Welcome back!');
+      const { vault, accountUpdated, accountError } = await recoverEverywhere(getDb(), rk, npw);
+      await openVault(vault);
+      if (accountError) {
+        toast('Password reset on this device. Your sync account still has the old password: ' + errorMessage(accountError), {
+          duration: 8000,
+        });
+      } else {
+        toast(accountUpdated ? 'Password reset here and on your account. Welcome back!' : 'Password reset. Welcome back!');
+      }
     } catch (err) {
       setBusy(false);
       if (!(err instanceof WrongKeyError)) console.error(err);
@@ -406,6 +461,7 @@ function Unlock() {
             Unlock
           </button>
         )}
+        {!busy && <BiometricUnlockButton onError={setError} />}
         <button type="button" className="btn btn-ghost btn-block" onClick={() => setMode('recover')} disabled={busy}>
           Forgot password?
         </button>
