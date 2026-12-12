@@ -15,17 +15,21 @@ import {
 import { MoodPicker, TopBar, useMoney } from '../components/ui';
 import { EntryCard } from '../components/diary/EntryCard';
 import { linkTo } from '../components/diary/nav';
+import { BillsDueList, billsTotal } from '../components/money/BillsDue';
+import { GoalMeter } from '../components/money/GoalMeter';
 import { addDays, formatLong, formatMonth, greeting, monthOf, todayStr, weekdayShort } from '../lib/dates';
 import { useInstallPrompt } from '../lib/install';
 import { navigate } from '../lib/router';
 import { useDiary } from '../lib/store';
 import { dailyMood, monthSummary, onThisDay, streaks } from '../lib/stats';
-import type { Note } from '../lib/types';
+import type { Goal, Note } from '../lib/types';
+import { netWorth, topGoal, upcomingBills } from '../lib/wallets';
 import '../styles/diary.css';
 import '../styles/home.css';
+import '../styles/wallets.css';
 
 export default function Home() {
-  const { settings, entries, expenses, notes, journals, lock } = useDiary();
+  const { settings, entries, expenses, notes, journals, lock, wallets, transfers, goals, recurring } = useDiary();
   const money = useMoney();
   const { canInstall, install } = useInstallPrompt();
 
@@ -38,6 +42,13 @@ export default function Home() {
   const written = useMemo(() => new Set(entries.map((e) => e.date)), [entries]);
   const summary = useMemo(() => monthSummary(expenses, month), [expenses, month]);
   const otd = useMemo(() => onThisDay(entries, today).slice(0, 3), [entries, today]);
+  const bills = useMemo(
+    () => upcomingBills(recurring, expenses, today, settings.billsAheadDays ?? 7),
+    [recurring, expenses, today, settings.billsAheadDays],
+  );
+  const hasWallets = wallets.some((w) => !w.archived);
+  const worth = useMemo(() => netWorth(wallets, expenses, transfers), [wallets, expenses, transfers]);
+  const goal = useMemo(() => topGoal(goals), [goals]);
   const pinned = notes.filter((n) => n.pinned).slice(0, 3);
   const recent = entries.filter((e) => e.date !== today).slice(0, 3);
   const isFirstRun = !entries.length && !expenses.length && !notes.length;
@@ -197,6 +208,29 @@ export default function Home() {
             money={money}
           />
 
+          {/* Bills coming up */}
+          {bills.length > 0 && (
+            <section className="card" aria-label="Bills due soon">
+              <div className="card-head">
+                <h2>Bills due soon</h2>
+                <span className="small muted num">{money(billsTotal(bills), { maskable: true })}</span>
+              </div>
+              <BillsDueList
+                bills={bills.slice(0, 4)}
+                categories={settings.categories}
+                format={(v) => money(v, { maskable: true })}
+              />
+              {bills.length > 4 && (
+                <a className="card-link small" {...linkTo('/recurring')}>
+                  +{bills.length - 4} more
+                </a>
+              )}
+            </section>
+          )}
+
+          {/* Net worth and savings */}
+          {(hasWallets || goal) && <SavingsCard worth={hasWallets ? worth : null} goal={goal} money={money} />}
+
           {/* On this day */}
           {otd.length > 0 && (
             <section className="card" aria-label="On this day">
@@ -324,6 +358,36 @@ function MoneyCard({
         <p className="small muted" style={{ margin: '10px 0 0' }}>
           Tip: set a monthly budget in <a {...linkTo('/settings')}>Settings</a> to see how much is left.
         </p>
+      )}
+    </section>
+  );
+}
+
+function SavingsCard({
+  worth,
+  goal,
+  money,
+}: {
+  worth: number | null;
+  goal: Goal | null;
+  money: ReturnType<typeof useMoney>;
+}) {
+  const masked = (v: number) => (v < 0 ? '−' + money(-v, { maskable: true }) : money(v, { maskable: true }));
+  return (
+    <section className="card savings-card" aria-label="Savings and wallets">
+      {worth !== null && (
+        <a className="networth-tile" {...linkTo('/wallets')}>
+          <span className="small muted">Net worth</span>
+          <span className={'networth-num num' + (worth < 0 ? ' danger-text' : '')}>{masked(worth)}</span>
+        </a>
+      )}
+      {goal && (
+        <a className="goal-mini" {...linkTo('/goals')}>
+          <span className="goal-mini-name">
+            <span aria-hidden="true">{goal.emoji}</span> {goal.name}
+          </span>
+          <GoalMeter goal={goal} format={(v) => money(v, { maskable: true })} compact />
+        </a>
       )}
     </section>
   );

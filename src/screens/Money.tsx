@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Repeat, Wallet } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, Download, Landmark, PiggyBank, Repeat, Wallet } from 'lucide-react';
 import { BudgetMeter, ColumnChart, RankedBars, StatTile } from '../components/charts';
+import { BillsDueList, billsTotal } from '../components/money/BillsDue';
+import { GoalMeter } from '../components/money/GoalMeter';
 import { Chip, EmptyState, Fab, TopBar, useMoney, useToast } from '../components/ui';
+import { allBalances, netWorth, topGoal, upcomingBills } from '../lib/wallets';
 import { addMonths, formatMonth, formatMonthShort, friendlyDate, monthOf, todayStr } from '../lib/dates';
 import { PAY_METHODS, UNKNOWN_CATEGORY } from '../lib/defaults';
 import { expensesToCsv, shareOrDownload } from '../lib/files';
@@ -10,11 +13,14 @@ import { averagePerDay, monthSummary, monthlyTotals } from '../lib/stats';
 import { useDiary } from '../lib/store';
 import type { Category, Expense } from '../lib/types';
 import '../styles/money.css';
+import '../styles/wallets.css';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+/** Filter value for transactions without a wallet. */
+const NO_WALLET = '__none__';
 
 export default function Money({ query }: { query: URLSearchParams }) {
-  const { expenses, settings } = useDiary();
+  const { expenses, settings, wallets, transfers, goals, recurring } = useDiary();
   const money = useMoney();
   const toast = useToast();
   const today = todayStr();
@@ -22,11 +28,24 @@ export default function Money({ query }: { query: URLSearchParams }) {
   const qMonth = query.get('month') ?? '';
   const month = MONTH_RE.test(qMonth) ? qMonth : thisMonth;
   const [catFilter, setCatFilter] = useState<string | null>(null);
+  const [walletFilter, setWalletFilter] = useState<string | null>(null);
 
   const setMonth = (m: string) => {
     setCatFilter(null);
     navigate(m === thisMonth ? '/money' : `/money?month=${m}`, { replace: true });
   };
+
+  const signed = (v: number) => (v < 0 ? '−' + money(-v) : money(v));
+  const liveWallets = useMemo(() => wallets.filter((w) => !w.archived), [wallets]);
+  const balances = useMemo(() => allBalances(wallets, expenses, transfers), [wallets, expenses, transfers]);
+  const worth = useMemo(() => netWorth(wallets, expenses, transfers), [wallets, expenses, transfers]);
+  const goal = useMemo(() => topGoal(goals), [goals]);
+  const liveGoals = goals.filter((g) => !g.archived).length;
+  const billsDays = settings.billsAheadDays ?? 7;
+  const bills = useMemo(
+    () => (month === thisMonth ? upcomingBills(recurring, expenses, today, billsDays) : []),
+    [month, thisMonth, recurring, expenses, today, billsDays],
+  );
 
   const cats = useMemo(() => new Map(settings.categories.map((c) => [c.id, c])), [settings.categories]);
   const catOf = (id: string): Category => cats.get(id) ?? UNKNOWN_CATEGORY;
@@ -34,7 +53,19 @@ export default function Money({ query }: { query: URLSearchParams }) {
   const summary = useMemo(() => monthSummary(expenses, month), [expenses, month]);
   const trend = useMemo(() => monthlyTotals(expenses, month, 6), [expenses, month]);
   const monthItems = useMemo(() => expenses.filter((x) => monthOf(x.date) === month), [expenses, month]);
-  const listItems = catFilter ? monthItems.filter((x) => x.categoryId === catFilter && x.type === 'expense') : monthItems;
+  const walletNames = useMemo(() => new Map(wallets.map((w) => [w.id, w])), [wallets]);
+  // Wallets used this month (plus every active one) are offered as filters.
+  const filterWallets = useMemo(() => {
+    const used = new Set(monthItems.map((x) => x.walletId).filter(Boolean) as string[]);
+    return wallets.filter((w) => !w.archived || used.has(w.id));
+  }, [wallets, monthItems]);
+  const hasUnassigned = monthItems.some((x) => !x.walletId || !walletNames.has(x.walletId));
+  const listItems = monthItems.filter((x) => {
+    if (catFilter && (x.categoryId !== catFilter || x.type !== 'expense')) return false;
+    if (walletFilter === NO_WALLET) return !x.walletId || !walletNames.has(x.walletId);
+    if (walletFilter) return x.walletId === walletFilter;
+    return true;
+  });
 
   const groups = useMemo(() => {
     const map = new Map<string, Expense[]>();
@@ -115,6 +146,76 @@ export default function Money({ query }: { query: URLSearchParams }) {
             </a>
           )}
         </section>
+
+        {bills.length > 0 && (
+          <section className="card" aria-labelledby="bills-title">
+            <div className="card-head">
+              <h2 id="bills-title" className="row" style={{ gap: 8 }}>
+                <CalendarClock size={18} aria-hidden="true" /> Bills due soon
+              </h2>
+              <span className="small muted num">{money(billsTotal(bills))}</span>
+            </div>
+            <BillsDueList bills={bills} categories={settings.categories} format={(v) => money(v)} />
+            <a className="card-link small" href="#/recurring">
+              Recurring payments
+            </a>
+          </section>
+        )}
+
+        <div className="money-extras">
+          <section className="card" aria-labelledby="wallets-card-title">
+            <div className="card-head">
+              <h2 id="wallets-card-title">Wallets</h2>
+              <a className="card-link" href="#/wallets">
+                {liveWallets.length ? 'Manage' : 'Set up'}
+              </a>
+            </div>
+            {liveWallets.length ? (
+              <>
+                <div className="small muted">Net worth</div>
+                <div className={'networth-line num' + (worth < 0 ? ' danger-text' : '')}>{signed(worth)}</div>
+                <div className="wallet-strip">
+                  {liveWallets.map((w) => {
+                    const b = balances.get(w.id) ?? 0;
+                    return (
+                      <a key={w.id} className="wallet-tile" href={'#/wallets/' + w.id}>
+                        <span className="wallet-tile-name">
+                          <span aria-hidden="true">{w.emoji}</span> {w.name}
+                        </span>
+                        <span className={'wallet-tile-bal num' + (b < 0 ? ' danger-text' : '')}>{signed(b)}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <p className="small muted extras-empty">
+                <Landmark size={16} aria-hidden="true" /> Track cash, bank and JazzCash/Easypaisa balances, and move money between them.
+              </p>
+            )}
+          </section>
+
+          <section className="card" aria-labelledby="goals-card-title">
+            <div className="card-head">
+              <h2 id="goals-card-title">Savings goals</h2>
+              <a className="card-link" href="#/goals">
+                {liveGoals ? (liveGoals > 1 ? `All ${liveGoals}` : 'Open') : 'Start one'}
+              </a>
+            </div>
+            {goal ? (
+              <a className="goal-mini" href="#/goals">
+                <span className="goal-mini-name">
+                  <span aria-hidden="true">{goal.emoji}</span> {goal.name}
+                </span>
+                <GoalMeter goal={goal} format={(v) => money(v)} compact />
+              </a>
+            ) : (
+              <p className="small muted extras-empty">
+                <PiggyBank size={16} aria-hidden="true" /> Saving for something? Set a target and watch it grow.
+              </p>
+            )}
+          </section>
+        </div>
 
         {summary.count === 0 ? (
           <EmptyState
@@ -198,6 +299,24 @@ export default function Money({ query }: { query: URLSearchParams }) {
                 </Chip>
               )}
             </div>
+            {filterWallets.length > 0 && (
+              <div className="row-wrap wallet-filter" role="group" aria-label="Filter by wallet">
+                <Chip active={!walletFilter} onClick={() => setWalletFilter(null)}>
+                  All wallets
+                </Chip>
+                {filterWallets.map((w) => (
+                  <Chip key={w.id} active={walletFilter === w.id} onClick={() => setWalletFilter(walletFilter === w.id ? null : w.id)}>
+                    {w.emoji} {w.name}
+                  </Chip>
+                ))}
+                {hasUnassigned && (
+                  <Chip active={walletFilter === NO_WALLET} onClick={() => setWalletFilter(walletFilter === NO_WALLET ? null : NO_WALLET)}>
+                    No wallet
+                  </Chip>
+                )}
+              </div>
+            )}
+            {groups.length === 0 && <p className="small muted center">Nothing matches this filter.</p>}
             {groups.map(([date, items]) => {
               const daySpent = items.reduce((s, x) => s + (x.type === 'expense' ? x.amount : 0), 0);
               return (
@@ -209,7 +328,15 @@ export default function Money({ query }: { query: URLSearchParams }) {
                   <div className="list">
                     {items.map((x) => {
                       const cat = catOf(x.categoryId);
-                      const sub = [x.note ? cat.name : null, methodLabel(x.method), x.recurringId ? 'Monthly' : null].filter(Boolean).join(' · ');
+                      const w = x.walletId ? walletNames.get(x.walletId) : undefined;
+                      const sub = [
+                        x.note ? cat.name : null,
+                        w ? w.name : methodLabel(x.method),
+                        x.recurringId ? 'Monthly' : null,
+                        x.photos?.length ? '🧾' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
                       return (
                         <button key={x.id} className="list-row" onClick={() => navigate(`/expense/${x.id}`)}>
                           <span className="list-icon" aria-hidden="true">

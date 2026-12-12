@@ -69,6 +69,13 @@
   background: linear-gradient(to top, var(--bg) 70%, transparent);
 }
 
+/* Recurring: "Remind me before bills" */
+.bill-remind { display: flex; align-items: center; gap: 12px; padding: 12px 14px; flex-wrap: wrap; }
+.bill-remind-icon { color: var(--accent); flex-shrink: 0; }
+.bill-remind label { cursor: pointer; min-width: 160px; }
+.bill-remind .set-label { font-weight: 600; }
+.bill-remind-select { width: auto; min-width: 150px; }
+
 /* Recurring */
 .rec-row { padding: 0 14px 0 0; gap: 4px; }
 .rec-main {

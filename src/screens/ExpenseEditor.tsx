@@ -1,13 +1,17 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { Repeat, Trash2 } from 'lucide-react';
-import { Chip, EmptyState, Field, Segmented, Switch, TopBar, useToast } from '../components/ui';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Camera, Repeat, Trash2 } from 'lucide-react';
+import { WalletPicker } from '../components/money/WalletPicker';
+import { Chip, EmptyState, Field, Modal, Photo, Segmented, Spinner, Switch, TopBar, useToast } from '../components/ui';
 import { addDays, addMonths, monthOf, todayStr } from '../lib/dates';
 import { PAY_METHODS, newId } from '../lib/defaults';
+import { pickFile, processImage } from '../lib/files';
 import { parseAmount, toInputString } from '../lib/money';
 import { goBack, navigate } from '../lib/router';
 import { useDiary } from '../lib/store';
-import type { Expense, MoneyType, PayMethod, Recurring } from '../lib/types';
+import type { Expense, MoneyType, PayMethod, PhotoRef, Recurring } from '../lib/types';
+import { lastUsedWalletId } from '../lib/wallets';
 import '../styles/money.css';
+import '../styles/wallets.css';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,12 +28,16 @@ export function currencySymbol(code: string): string {
 }
 
 export default function ExpenseEditor({ id, query }: { id: string | null; query: URLSearchParams }) {
-  const { get, save, saveMany, moveToTrash, restoreFromTrash, settings } = useDiary();
+  const { get, save, saveMany, moveToTrash, restoreFromTrash, settings, wallets, expenses, vault } = useDiary();
   const toast = useToast();
   const today = todayStr();
 
   const found = id ? get(id) : undefined;
   const existing = found?.kind === 'expense' && !found.deletedAt ? found : undefined;
+  const activeWallets = useMemo(
+    () => wallets.filter((w) => !w.archived || w.id === existing?.walletId),
+    [wallets, existing?.walletId],
+  );
 
   const [type, setType] = useState<MoneyType>(() =>
     existing ? existing.type : query.get('type') === 'income' ? 'income' : 'expense',
@@ -45,7 +53,56 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
   const [method, setMethod] = useState<PayMethod | null>(existing?.method ?? null);
   const [repeat, setRepeat] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [walletId, setWalletId] = useState<string | null>(() => {
+    if (existing) return existing.walletId ?? null;
+    const usable = new Set(wallets.filter((w) => !w.archived).map((w) => w.id));
+    if (settings.defaultWalletId && usable.has(settings.defaultWalletId)) return settings.defaultWalletId;
+    return lastUsedWalletId(expenses, wallets);
+  });
+  const [photos, setPhotos] = useState<PhotoRef[]>(() => existing?.photos ?? []);
+  const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+
+  // Receipts added in this visit are thrown away again if the transaction is not saved.
+  const addedPhotos = useRef<string[]>([]);
+  const saved = useRef(false);
+  useEffect(() => {
+    return () => {
+      if (saved.current || !addedPhotos.current.length || !vault) return;
+      void vault.deleteBlobs(addedPhotos.current.flatMap((p) => [p, 'th_' + p])).catch(() => {});
+    };
+  }, [vault]);
+
+  const addReceipts = async () => {
+    if (!vault) return;
+    const files = await pickFile('image/*', true);
+    if (!files.length) return;
+    setAdding(true);
+    try {
+      const added: PhotoRef[] = [];
+      for (const file of files) {
+        const pid = newId('rc-');
+        const full = await processImage(file, 1600);
+        const thumb = await processImage(file, 360);
+        await vault.putBlob(pid, full.bytes, full.mime);
+        await vault.putBlob('th_' + pid, thumb.bytes, thumb.mime);
+        addedPhotos.current.push(pid);
+        added.push({ id: pid, w: full.w, h: full.h });
+      }
+      setPhotos((ps) => [...ps, ...added]);
+    } catch (err) {
+      console.error(err);
+      toast('Could not add that picture.', { tone: 'error' });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const removeReceipt = (pid: string) => {
+    setPhotos((ps) => ps.filter((p) => p.id !== pid));
+    setViewing(null);
+  };
 
   const categories = useMemo(() => settings.categories.filter((c) => c.type === type), [settings.categories, type]);
   const amount = parseAmount(amountStr, settings.currency);
@@ -78,8 +135,13 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
     setBusy(true);
     try {
       const now = Date.now();
+      const extra = { walletId, photos };
       if (existing) {
-        await save({ ...existing, type, amount, categoryId, date, note: note.trim(), method });
+        await save({ ...existing, type, amount, categoryId, date, note: note.trim(), method, ...extra });
+        // Receipts removed while editing are deleted only now that the change is saved.
+        const keep = new Set(photos.map((p) => p.id));
+        const removed = (existing.photos ?? []).filter((p) => !keep.has(p.id)).flatMap((p) => [p.id, 'th_' + p.id]);
+        if (removed.length && vault) await vault.deleteBlobs(removed).catch(() => {});
       } else {
         const recs: (Expense | Recurring)[] = [];
         let recurringId: string | null = null;
@@ -111,11 +173,13 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
           note: note.trim(),
           method,
           recurringId,
+          ...extra,
           createdAt: now,
           updatedAt: now,
         });
         await saveMany(recs);
       }
+      saved.current = true;
       toast('Saved');
       goBack('/money');
     } catch (err) {
@@ -228,17 +292,61 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
             />
           </Field>
 
-          <div>
-            <div className="field-label" id="method-label">
-              Paid with
+          {activeWallets.length > 0 ? (
+            <div>
+              <div className="row between">
+                <div className="field-label" id="wallet-label">
+                  {type === 'income' ? 'Received in' : 'Paid from'}
+                </div>
+                <a className="card-link small" href="#/wallets">
+                  Manage wallets
+                </a>
+              </div>
+              <WalletPicker wallets={activeWallets} value={walletId} onChange={setWalletId} labelId="wallet-label" />
             </div>
-            <div className="row-wrap method-row" role="group" aria-labelledby="method-label">
-              {PAY_METHODS.map((m) => (
-                <Chip key={m.value} active={method === m.value} onClick={() => setMethod(method === m.value ? null : m.value)}>
-                  {m.label}
-                </Chip>
-              ))}
+          ) : (
+            <div>
+              <div className="field-label" id="method-label">
+                Paid with
+              </div>
+              <div className="row-wrap method-row" role="group" aria-labelledby="method-label">
+                {PAY_METHODS.map((m) => (
+                  <Chip key={m.value} active={method === m.value} onClick={() => setMethod(method === m.value ? null : m.value)}>
+                    {m.label}
+                  </Chip>
+                ))}
+              </div>
+              <a className="card-link small wallet-hint" href="#/wallets">
+                Track balances with wallets
+              </a>
             </div>
+          )}
+
+          <div className="receipts" aria-labelledby="receipts-label">
+            <div className="row between">
+              <div className="field-label" id="receipts-label">
+                Receipts
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => void addReceipts()} disabled={adding}>
+                <Camera size={16} aria-hidden="true" /> Add receipt
+              </button>
+            </div>
+            {adding && <Spinner label="Encrypting picture…" />}
+            {photos.length > 0 && (
+              <div className="receipt-grid">
+                {photos.map((p, i) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="receipt-thumb"
+                    aria-label={`View receipt ${i + 1}`}
+                    onClick={() => setViewing(p.id)}
+                  >
+                    <Photo id={p.id} alt="" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {!existing && (
@@ -266,6 +374,26 @@ export default function ExpenseEditor({ id, query }: { id: string | null; query:
           </button>
         </div>
       </form>
+
+      <Modal
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        title="Receipt"
+        wide
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost danger-text" onClick={() => viewing && removeReceipt(viewing)}>
+              <Trash2 size={16} aria-hidden="true" /> Remove receipt
+            </button>
+            <span className="grow" />
+            <button type="button" className="btn" onClick={() => setViewing(null)}>
+              Close
+            </button>
+          </>
+        }
+      >
+        {viewing && <Photo id={viewing} full alt="Receipt" className="receipt-full" />}
+      </Modal>
     </div>
   );
 }

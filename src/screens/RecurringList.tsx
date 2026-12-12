@@ -1,23 +1,30 @@
 import { useState } from 'react';
-import { Repeat } from 'lucide-react';
+import { BellRing, Repeat } from 'lucide-react';
 import { EmptyState, Field, Modal, TopBar, useConfirm, useMoney, useToast } from '../components/ui';
-import { addMonths, daysInMonth, formatMedium, monthOf, todayStr } from '../lib/dates';
+import { addMonths, formatMedium, monthOf, todayStr } from '../lib/dates';
 import { UNKNOWN_CATEGORY } from '../lib/defaults';
 import { parseAmount, toInputString } from '../lib/money';
 import { useDiary } from '../lib/store';
 import type { Recurring } from '../lib/types';
+import { dayInMonth as dayIn, daysBetween, dueLabel, nextDueDate } from '../lib/wallets';
 import '../styles/money.css';
-
-const dayIn = (month: string, day: number) => `${month}-${String(Math.min(Math.max(1, day), daysInMonth(month))).padStart(2, '0')}`;
 
 /** The next date this rule will add a transaction. */
 export function nextDue(rule: Recurring): string {
-  const month = rule.lastMonth ? addMonths(rule.lastMonth, 1) : rule.startMonth;
-  return dayIn(month, rule.day);
+  return nextDueDate(rule);
 }
 
+const BILL_REMINDERS = [
+  { value: 0, label: 'Off' },
+  { value: 3, label: '3 days before' },
+  { value: 7, label: '7 days before' },
+  { value: 14, label: '14 days before' },
+];
+
 export default function RecurringList() {
-  const { recurring, settings, save, moveToTrash } = useDiary();
+  const { recurring, settings, save, moveToTrash, updateSettings } = useDiary();
+  const billsDays = settings.billsAheadDays ?? 7;
+  const today = todayStr();
   const money = useMoney();
   const toast = useToast();
   const confirm = useConfirm();
@@ -42,7 +49,6 @@ export default function RecurringList() {
     let lastMonth = r.lastMonth;
     if (active) {
       // Don't back-fill the months it was paused for.
-      const today = todayStr();
       const cur = monthOf(today);
       const skipTo = dayIn(cur, r.day) <= today ? cur : addMonths(cur, -1);
       if (!lastMonth || lastMonth < skipTo) lastMonth = skipTo;
@@ -98,10 +104,31 @@ export default function RecurringList() {
                 <span className={'stat-value' + (monthlyIn > 0 ? ' good' : '')}>{money(monthlyIn)}</span>
               </div>
             </div>
+            <div className="card bill-remind">
+              <BellRing size={20} aria-hidden="true" className="bill-remind-icon" />
+              <label className="grow" htmlFor="bills-ahead">
+                <span className="set-label block">Remind me before bills</span>
+                <span className="small muted block">Upcoming bills show on Home and Money.</span>
+              </label>
+              <select
+                id="bills-ahead"
+                className="select bill-remind-select"
+                value={billsDays}
+                onChange={(e) => void updateSettings({ billsAheadDays: Number(e.target.value) })}
+              >
+                {BILL_REMINDERS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="list">
               {rules.map((r) => {
                 const cat = cats.get(r.categoryId) ?? UNKNOWN_CATEGORY;
                 const title = r.note || cat.name;
+                const due = nextDue(r);
+                const left = daysBetween(today, due);
                 return (
                   <div key={r.id} className={'list-row rec-row' + (r.active ? '' : ' paused')}>
                     <button className="rec-main" onClick={() => openEdit(r)} aria-label={`Edit ${title}`}>
@@ -112,7 +139,9 @@ export default function RecurringList() {
                         <span className="block truncate tx-title">{title}</span>
                         <span className="block small muted">
                           Every month on day {r.day}
-                          {r.active ? ` · Next ${formatMedium(nextDue(r))}` : ' · Paused'}
+                          {r.active
+                            ? ` · Next ${formatMedium(due)}${left >= 0 && left <= 31 ? ` (${dueLabel(left).toLowerCase()})` : ''}`
+                            : ' · Paused'}
                         </span>
                       </span>
                       <span className={'tx-amt num' + (r.type === 'income' ? ' good' : '')}>
