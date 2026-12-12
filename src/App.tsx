@@ -36,9 +36,12 @@ import Account from './screens/Account';
 import Premium from './screens/Premium';
 import Wallets from './screens/Wallets';
 import Goals from './screens/Goals';
+import Review from './screens/Review';
+import DayView from './screens/DayView';
+import ImportStatement from './screens/ImportStatement';
 
 /** Screens where the bottom tab bar is hidden on phones (full-screen editing). */
-const FULLSCREEN = ['entry', 'expense', 'note', 'print', 'recurring', 'account', 'premium', 'wallets', 'goals'];
+const FULLSCREEN = ['entry', 'expense', 'note', 'print', 'recurring', 'account', 'premium', 'wallets', 'goals', 'import'];
 
 function screenFor(route: Route): ReactNode {
   const [first, second] = route.parts;
@@ -80,6 +83,12 @@ function screenFor(route: Route): ReactNode {
       return <Wallets parts={route.parts.slice(1)} />;
     case 'goals':
       return <Goals parts={route.parts.slice(1)} />;
+    case 'review':
+      return <Review query={route.query} />;
+    case 'day':
+      return <DayView key={second} date={second ?? null} />;
+    case 'import':
+      return <ImportStatement />;
     default:
       return <Home />;
   }
@@ -87,18 +96,18 @@ function screenFor(route: Route): ReactNode {
 
 const TABS = [
   { path: '/', match: [undefined], label: 'Home', icon: HomeIcon },
-  { path: '/journal', match: ['journal', 'entry', 'print'], label: 'Diary', icon: BookOpen },
-  { path: '/money', match: ['money', 'expense', 'recurring', 'wallets', 'goals'], label: 'Money', icon: Wallet },
+  { path: '/journal', match: ['journal', 'entry', 'print', 'day'], label: 'Diary', icon: BookOpen },
+  { path: '/money', match: ['money', 'expense', 'recurring', 'wallets', 'goals', 'import'], label: 'Money', icon: Wallet },
   { path: '/notes', match: ['notes', 'note'], label: 'Notes', icon: StickyNote },
-  { path: '/more', match: ['more', 'insights', 'search', 'settings', 'trash', 'account', 'premium'], label: 'More', icon: Menu },
+  { path: '/more', match: ['more', 'insights', 'review', 'search', 'settings', 'trash', 'account', 'premium'], label: 'More', icon: Menu },
 ];
 
 const SIDEBAR = [
   { path: '/', match: [undefined], label: 'Home', icon: HomeIcon },
-  { path: '/journal', match: ['journal', 'entry', 'print'], label: 'Diary', icon: BookOpen },
-  { path: '/money', match: ['money', 'expense', 'recurring', 'wallets', 'goals'], label: 'Money', icon: Wallet },
+  { path: '/journal', match: ['journal', 'entry', 'print', 'day'], label: 'Diary', icon: BookOpen },
+  { path: '/money', match: ['money', 'expense', 'recurring', 'wallets', 'goals', 'import'], label: 'Money', icon: Wallet },
   { path: '/notes', match: ['notes', 'note'], label: 'Notes', icon: StickyNote },
-  { path: '/insights', match: ['insights'], label: 'Insights', icon: BarChart3 },
+  { path: '/insights', match: ['insights', 'review'], label: 'Insights', icon: BarChart3 },
   { path: '/search', match: ['search'], label: 'Search', icon: SearchIcon },
 ];
 

@@ -63,6 +63,9 @@ export interface Journal extends BaseRecord {
 export type MoneyType = 'expense' | 'income';
 export type PayMethod = 'cash' | 'card' | 'bank' | 'wallet';
 
+/** Why the money was spent: the user's own reason, used for impulse-spending insights. */
+export type SpendReason = 'need' | 'want' | 'impulse' | 'planned';
+
 export interface Expense extends BaseRecord {
   kind: 'expense';
   type: MoneyType;
@@ -77,6 +80,10 @@ export interface Expense extends BaseRecord {
   walletId?: string | null;
   /** Receipt photos */
   photos?: PhotoRef[];
+  /** Why it was spent (optional; expenses only). */
+  reason?: SpendReason | null;
+  /** Set when the row came from a bank statement import, to skip duplicates next time. */
+  importKey?: string | null;
 }
 
 /** A place money is kept: cash, a bank account, a mobile wallet, a card. */
