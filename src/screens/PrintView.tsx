@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react';
 import { Photo, TopBar, moodOf } from '../components/ui';
 import { entryTitle } from '../components/diary/EntryCard';
 import { formatLong, formatMedium, monthOf, todayStr } from '../lib/dates';
+import { formatPlace, formatWeather } from '../lib/geo';
 import { useDiary } from '../lib/store';
 import '../styles/diary.css';
 
@@ -85,6 +86,9 @@ export default function PrintView({ query }: { query: URLSearchParams }) {
             const meta = [
               `${formatLong(e.date)} · ${e.time}`,
               mood ? `${mood.emoji} ${mood.label}` : null,
+              e.place ? '📍 ' + formatPlace(e.place) : null,
+              e.weather ? `${formatWeather(e.weather)} ${e.weather.label}` : null,
+              e.audio?.length ? `🎙 ${e.audio.length === 1 ? '1 voice note' : `${e.audio.length} voice notes`}` : null,
               e.tags.length ? e.tags.map((t) => '#' + t).join(' ') : null,
             ]
               .filter(Boolean)

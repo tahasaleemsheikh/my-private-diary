@@ -7,6 +7,8 @@ import {
   LayoutTemplate,
   Lightbulb,
   Lock,
+  MapPin,
+  Mic,
   RefreshCw,
   Star,
   Trash2,
@@ -24,20 +26,33 @@ import {
   useToast,
 } from '../components/ui';
 import { TagInput } from '../components/diary/TagInput';
+import { PlaceChip, RecordingBar, VoiceNotePlayer } from '../components/diary/VoiceNotes';
+import { canRecord, micErrorMessage, startRecording, type Recorder, type Recording } from '../lib/audio';
 import { friendlyDate, nowTime, todayStr } from '../lib/dates';
 import { newId } from '../lib/defaults';
 import { pickFile, processImage } from '../lib/files';
+import { GeoError, captureLocation } from '../lib/geo';
 import { TEMPLATES, randomPrompt, type Template } from '../lib/prompts';
 import { goBack } from '../lib/router';
+import { clearPendingShare, peekPendingShare, shareToEntry } from '../lib/share';
 import { useDiary } from '../lib/store';
 import { topTags, wordCount } from '../lib/stats';
-import type { Entry, Mood, PhotoRef, Settings } from '../lib/types';
+import type { AudioRef, Entry, Mood, PhotoRef, Settings } from '../lib/types';
 import '../styles/diary.css';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const GEO_CONSENT_KEY = 'mpd-geo-consent';
 
 function hasContent(e: Entry): boolean {
-  return !!(e.title.trim() || e.body.trim() || e.mood || e.photos.length || e.tags.length);
+  return !!(
+    e.title.trim() ||
+    e.body.trim() ||
+    e.mood ||
+    e.photos.length ||
+    e.tags.length ||
+    e.audio?.length ||
+    e.place
+  );
 }
 
 function makeNew(query: URLSearchParams, settings: Settings, journalIds: string[]): Entry {
@@ -45,18 +60,24 @@ function makeNew(query: URLSearchParams, settings: Settings, journalIds: string[
   const qDate = query.get('date');
   const qJournal = query.get('journal');
   const qMood = Number(query.get('mood'));
+  // Text shared from another app (Android share sheet). Read here, forgotten after mount.
+  const shared = query.get('share') === '1' ? peekPendingShare() : null;
+  const fromShare = shared ? shareToEntry(shared) : { title: '', body: '' };
   return {
     id: newId('e-'),
     kind: 'entry',
     journalId: qJournal && journalIds.includes(qJournal) ? qJournal : settings.defaultJournalId,
     date: qDate && DATE_RE.test(qDate) ? qDate : todayStr(),
     time: nowTime(),
-    title: '',
-    body: '',
+    title: fromShare.title,
+    body: fromShare.body,
     mood: qMood >= 1 && qMood <= 5 ? (qMood as Mood) : null,
     tags: [],
     photos: [],
     favorite: false,
+    audio: [],
+    place: null,
+    weather: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -104,6 +125,10 @@ function Editor({ initial, query }: { initial?: Entry; query: URLSearchParams })
   const [showTemplates, setShowTemplates] = useState(false);
   const [viewing, setViewing] = useState<PhotoRef | null>(null);
   const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [recorder, setRecorder] = useState<Recorder | null>(null);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recRef = useRef<Recorder | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const persist = useCallback(
@@ -122,10 +147,19 @@ function Editor({ initial, query }: { initial?: Entry; query: URLSearchParams })
 
   const { state: saveState, flush } = useAutosave(draft, persist);
 
-  // A new entry that already has content (e.g. a mood picked on Home) should be saved.
+  // A new entry that already has content (e.g. a mood picked on Home, or shared text) should be saved.
   useEffect(() => {
+    if (query.get('share') === '1') clearPendingShare();
     if (!initial && hasContent(draftRef.current)) setDraft((d) => ({ ...d }));
   }, []);
+
+  // Recording timer, and never leave the microphone on after leaving the screen.
+  useEffect(() => {
+    if (!recorder) return;
+    const t = setInterval(() => setRecSeconds(recorder.elapsed()), 250);
+    return () => clearInterval(t);
+  }, [recorder]);
+  useEffect(() => () => recRef.current?.cancel(), []);
 
   // Ctrl/Cmd + S saves now.
   useEffect(() => {
@@ -204,14 +238,128 @@ function Editor({ initial, query }: { initial?: Entry; query: URLSearchParams })
     }
   }
 
+  // -- voice notes ----------------------------------------------------------
+
+  async function saveClip(r: Recording) {
+    if (!vault) return;
+    if (!r.bytes.length || r.duration < 0.5) {
+      toast('That recording was too short');
+      return;
+    }
+    const clipId = newId('a-');
+    try {
+      await vault.putBlob(clipId, r.bytes, r.mime);
+      const clip: AudioRef = { id: clipId, duration: Math.round(r.duration * 10) / 10, mime: r.mime };
+      setDraft((d) => ({ ...d, audio: [...(d.audio ?? []), clip] }));
+      toast('Voice note added');
+    } catch (e) {
+      console.error(e);
+      toast('Could not save the voice note', { tone: 'error' });
+    }
+  }
+
+  async function startRec() {
+    if (recRef.current) return;
+    if (!canRecord()) {
+      toast('This browser cannot record audio.', { tone: 'error' });
+      return;
+    }
+    try {
+      const r = await startRecording((auto) => {
+        recRef.current = null;
+        setRecorder(null);
+        toast('Recording stopped at 10 minutes');
+        void saveClip(auto);
+      });
+      recRef.current = r;
+      setRecSeconds(0);
+      setRecorder(r);
+    } catch (e) {
+      console.error(e);
+      toast(micErrorMessage(e), { tone: 'error', duration: 7000 });
+    }
+  }
+
+  async function stopRec() {
+    const r = recRef.current;
+    if (!r) return;
+    recRef.current = null;
+    setRecorder(null);
+    try {
+      await saveClip(await r.stop());
+    } catch (e) {
+      console.error(e);
+      toast('Could not save the voice note', { tone: 'error' });
+    }
+  }
+
+  function cancelRec() {
+    recRef.current?.cancel();
+    recRef.current = null;
+    setRecorder(null);
+  }
+
+  async function removeClip(a: AudioRef) {
+    const ok = await confirm({
+      title: 'Delete this voice note?',
+      message: 'The recording will be deleted from this entry.',
+      confirmLabel: 'Delete voice note',
+      danger: true,
+    });
+    if (!ok) return;
+    setDraft((d) => ({ ...d, audio: (d.audio ?? []).filter((x) => x.id !== a.id) }));
+    try {
+      await vault?.deleteBlobs([a.id]);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // -- location & weather ---------------------------------------------------
+
+  async function addLocation() {
+    let consented = false;
+    try {
+      consented = localStorage.getItem(GEO_CONSENT_KEY) === '1';
+    } catch {
+      /* storage blocked */
+    }
+    if (!consented) {
+      const ok = await confirm({
+        title: 'Add location & weather?',
+        message:
+          'Your phone will be asked for your location. The approximate place (about 1 km) is then looked up online to get the place name (BigDataCloud) and the weather (Open-Meteo). Nothing from your diary is sent.',
+        confirmLabel: 'Add location',
+      });
+      if (!ok) return;
+      try {
+        localStorage.setItem(GEO_CONSENT_KEY, '1');
+      } catch {
+        /* storage blocked */
+      }
+    }
+    setLocating(true);
+    try {
+      const { place, weather } = await captureLocation();
+      setDraft((d) => ({ ...d, place, weather }));
+      if (!place.name && !weather) toast('Location added. Place name and weather need an internet connection.');
+      else if (!weather) toast('Location added. Weather is not available right now.');
+    } catch (e) {
+      toast(e instanceof GeoError ? e.message : 'Could not get your location', { tone: 'error', duration: 7000 });
+    } finally {
+      setLocating(false);
+    }
+  }
+
   async function onDelete() {
     const d = draftRef.current;
     deleted.current = true;
+    cancelRec();
     if (persisted.current) {
       await save({ ...d, deletedAt: Date.now() });
       toast('Moved to trash', { action: { label: 'Undo', onClick: () => void restoreFromTrash(d.id) } });
-    } else if (d.photos.length && vault) {
-      await vault.deleteBlobs(d.photos.flatMap((p) => [p.id, 'th_' + p.id]));
+    } else if ((d.photos.length || d.audio?.length) && vault) {
+      await vault.deleteBlobs([...d.photos.flatMap((p) => [p.id, 'th_' + p.id]), ...(d.audio ?? []).map((a) => a.id)]);
     }
     goBack('/journal');
   }
@@ -322,7 +470,25 @@ function Editor({ initial, query }: { initial?: Entry; query: URLSearchParams })
             <button className="btn btn-sm btn-ghost" onClick={() => void addPhotos()} disabled={busy}>
               <ImagePlus size={17} aria-hidden="true" /> {busy ? 'Adding…' : 'Add photo'}
             </button>
+            <button className="btn btn-sm btn-ghost" onClick={() => void startRec()} disabled={!!recorder}>
+              <Mic size={17} aria-hidden="true" /> Record voice note
+            </button>
+            {!draft.place && (
+              <button className="btn btn-sm btn-ghost" onClick={() => void addLocation()} disabled={locating}>
+                <MapPin size={17} aria-hidden="true" /> {locating ? 'Finding location…' : 'Add location & weather'}
+              </button>
+            )}
           </div>
+
+          {recorder && <RecordingBar seconds={recSeconds} onStop={() => void stopRec()} onCancel={cancelRec} />}
+
+          {(draft.place || draft.weather) && (
+            <PlaceChip
+              place={draft.place}
+              weather={draft.weather}
+              onRemove={() => setDraft((d) => ({ ...d, place: null, weather: null }))}
+            />
+          )}
 
           {prompt && (
             <div className="prompt-card" role="region" aria-label="Writing prompt">
@@ -387,6 +553,14 @@ function Editor({ initial, query }: { initial?: Entry; query: URLSearchParams })
                 >
                   <Photo id={p.id} />
                 </button>
+              ))}
+            </div>
+          )}
+
+          {!!draft.audio?.length && (
+            <div className="voice-list" aria-label="Voice notes">
+              {draft.audio.map((a, i) => (
+                <VoiceNotePlayer key={a.id} clip={a} index={i} onDelete={() => void removeClip(a)} />
               ))}
             </div>
           )}

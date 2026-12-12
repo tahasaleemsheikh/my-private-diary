@@ -1,6 +1,7 @@
-import { Image as ImageIcon, Star } from 'lucide-react';
+import { Image as ImageIcon, MapPin, Mic, Star } from 'lucide-react';
 import { Photo, moodOf } from '../ui';
 import { parseDate, weekdayShort } from '../../lib/dates';
+import { formatPlace, formatWeather } from '../../lib/geo';
 import type { Entry } from '../../lib/types';
 import { linkTo } from './nav';
 
@@ -44,6 +45,24 @@ export function EntryCard({ entry, journalName, label }: { entry: Entry; journal
           {entry.photos.length > 1 && (
             <span className="entry-photos">
               <ImageIcon size={13} aria-hidden="true" /> {entry.photos.length}
+            </span>
+          )}
+          {!!entry.audio?.length && (
+            <span className="entry-photos" title="Voice notes">
+              <Mic size={13} aria-hidden="true" />
+              {entry.audio.length > 1 ? entry.audio.length : ''}
+              <span className="sr-only">{entry.audio.length === 1 ? 'Voice note' : `${entry.audio.length} voice notes`}</span>
+            </span>
+          )}
+          {entry.place && (
+            <span className="entry-place" title={formatPlace(entry.place)}>
+              <MapPin size={13} aria-hidden="true" /> {formatPlace(entry.place).split(',')[0]}
+            </span>
+          )}
+          {entry.weather && (
+            <span title={entry.weather.label}>
+              {formatWeather(entry.weather)}
+              <span className="sr-only"> {entry.weather.label}</span>
             </span>
           )}
           {entry.tags.slice(0, 3).map((t) => (

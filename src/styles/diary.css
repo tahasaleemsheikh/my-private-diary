@@ -174,6 +174,41 @@
 .tag-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-suggest .chip { padding: 6px 12px; border: 1px dashed var(--border-strong); background: transparent; }
 
+/* Voice notes */
+.voice-list { display: flex; flex-direction: column; gap: 8px; }
+.voice-note {
+  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px;
+  background: var(--surface-2); border-radius: 14px; font-family: var(--font-ui);
+}
+.voice-play {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-ink);
+}
+.voice-play:disabled { opacity: 0.5; }
+.voice-track { flex: 1; min-width: 40px; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.voice-track > span { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.2s linear; }
+.voice-time { font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.voice-note audio { display: none; }
+
+.rec-bar {
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px;
+  background: var(--danger-weak); font-family: var(--font-ui); font-weight: 550;
+}
+.rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); flex-shrink: 0; animation: rec-pulse 1.2s ease-in-out infinite; }
+.rec-time { font-weight: 700; }
+@keyframes rec-pulse { 50% { opacity: 0.35; } }
+@media (max-width: 420px) { .rec-bar .btn-ghost { display: none; } }
+
+/* Location & weather */
+.place-chip {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; max-width: 100%;
+  padding: 4px 4px 4px 12px; min-height: 36px; border-radius: 999px; background: var(--surface-2);
+  font-family: var(--font-ui); font-size: 14px; color: var(--text-2);
+}
+.place-x { width: 30px; height: 30px; border-radius: 50%; padding: 0; justify-content: center; }
+.place-x:hover { background: var(--surface-3); }
+.entry-place { display: inline-flex; align-items: center; gap: 3px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .editor-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   color: var(--text-3); font-size: 13px; border-top: 1px solid var(--border); padding-top: 12px;

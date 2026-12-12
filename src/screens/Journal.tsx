@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, List, PenLine, Printer, Search, Star } from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, List, Mic, PenLine, Printer, Search, Star } from 'lucide-react';
 import { EmptyState, Fab, TopBar } from '../components/ui';
 import { CalendarMonth } from '../components/diary/CalendarMonth';
 import { EntryCard } from '../components/diary/EntryCard';
@@ -22,6 +22,7 @@ export default function Journal({ query }: { query: URLSearchParams }) {
   const journalId = journals.some((j) => j.id === query.get('journal')) ? query.get('journal')! : '';
   const tag = query.get('tag') ?? '';
   const fav = query.get('fav') === '1';
+  const voice = query.get('voice') === '1';
   const moodQ = Number(query.get('mood')) || 0;
   const qMonth = query.get('month');
   const month = qMonth && /^\d{4}-\d{2}$/.test(qMonth) ? qMonth : monthOf(today);
@@ -47,13 +48,15 @@ export default function Journal({ query }: { query: URLSearchParams }) {
           (!journalId || e.journalId === journalId) &&
           (!tag || e.tags.includes(tag)) &&
           (!fav || e.favorite) &&
+          (!voice || !!e.audio?.length) &&
           (!moodQ || e.mood === moodQ),
       ),
-    [entries, journalId, tag, fav, moodQ],
+    [entries, journalId, tag, fav, voice, moodQ],
   );
 
   const tags = useMemo(() => topTags(entries, 12), [entries]);
-  const anyFilter = !!(journalId || tag || fav || moodQ);
+  const hasVoice = useMemo(() => entries.some((e) => e.audio?.length), [entries]);
+  const anyFilter = !!(journalId || tag || fav || voice || moodQ);
   const journalName = (id: string) => (journals.length > 1 ? journals.find((j) => j.id === id)?.name : undefined);
   const journalParam = journalId ? `journal=${journalId}` : '';
 
@@ -141,6 +144,11 @@ export default function Journal({ query }: { query: URLSearchParams }) {
       <FilterChip active={fav} onClick={() => setQuery({ fav: fav ? null : '1' })}>
         <Star size={14} aria-hidden="true" fill={fav ? 'currentColor' : 'none'} /> Favourites
       </FilterChip>
+      {(hasVoice || voice) && (
+        <FilterChip active={voice} onClick={() => setQuery({ voice: voice ? null : '1' })}>
+          <Mic size={14} aria-hidden="true" /> Voice notes
+        </FilterChip>
+      )}
       {MOODS.map((m) => (
         <FilterChip
           key={m.value}
@@ -189,7 +197,7 @@ export default function Journal({ query }: { query: URLSearchParams }) {
             text="Try removing a filter."
             action={
               anyFilter && (
-                <button className="btn" onClick={() => setQuery({ journal: null, tag: null, fav: null, mood: null })}>
+                <button className="btn" onClick={() => setQuery({ journal: null, tag: null, fav: null, voice: null, mood: null })}>
                   Clear filters
                 </button>
               )
