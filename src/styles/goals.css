@@ -1,0 +1,31 @@
+/* Savings goals screen (goal meter styles live in wallets.css) */
+@import './wallets.css';
+
+.goals-total { padding: 0 4px; }
+.goals-total strong { color: var(--text); font-weight: 650; }
+.goal-list { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .goal-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.goal-card { display: flex; flex-direction: column; gap: 12px; }
+.goal-card.reached { border-color: color-mix(in srgb, var(--good-text) 35%, var(--border)); }
+.goal-top { display: flex; align-items: center; gap: 12px; }
+.goal-emoji {
+  width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 26px;
+  background: var(--surface-2); flex-shrink: 0;
+}
+.goal-name { font-size: 17px; overflow-wrap: anywhere; }
+.goal-plan { margin: 0; color: var(--text-2); }
+.goal-plan strong { color: var(--text); font-weight: 650; }
+.goal-late { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
+.goal-late svg { color: #b07a00; flex-shrink: 0; }
+:root[data-theme='dark'] .goal-late svg { color: var(--warning); }
+.goal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.goal-history summary { cursor: pointer; color: var(--text-2); font-weight: 600; padding: 4px 0; }
+.goal-history ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.goal-history li {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--border); padding: 2px 0;
+}
+.goal-history li:last-child { border-bottom: 0; }
+.goal-history .icon-btn { width: 36px; height: 36px; }
