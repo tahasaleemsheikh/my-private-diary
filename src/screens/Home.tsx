@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   AlertTriangle,
+  CalendarRange,
   ChevronRight,
   Download,
   Lock,
@@ -9,6 +10,7 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   StickyNote,
   Wallet,
 } from 'lucide-react';
@@ -31,7 +33,7 @@ import '../styles/wallets.css';
 export default function Home() {
   const { settings, entries, expenses, notes, journals, lock, wallets, transfers, goals, recurring } = useDiary();
   const money = useMoney();
-  const { canInstall, install } = useInstallPrompt();
+  const { canInstall, install, needsIOSHelp } = useInstallPrompt();
 
   const today = todayStr();
   const month = monthOf(today);
@@ -54,6 +56,9 @@ export default function Home() {
   const isFirstRun = !entries.length && !expenses.length && !notes.length;
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const journalName = (id: string) => (journals.length > 1 ? journals.find((j) => j.id === id)?.name : undefined);
+
+  // The review of the week that just ended is the main thing to look at on Sundays and Mondays.
+  const reviewReady = [0, 1].includes(new Date().getDay());
 
   const hello = greeting() + (settings.name.trim() ? `, ${settings.name.trim()}` : '');
 
@@ -124,6 +129,15 @@ export default function Home() {
                     </button>
                   </li>
                 )}
+                {needsIOSHelp && (
+                  <li>
+                    <Smartphone size={18} aria-hidden="true" />
+                    <span>
+                      Install it on your iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.{' '}
+                      <a {...linkTo('/settings')}>Steps</a>
+                    </span>
+                  </li>
+                )}
               </ul>
             </section>
           )}
@@ -152,7 +166,7 @@ export default function Home() {
                   ))}
                 </div>
                 {todays.length > 2 && (
-                  <a className="card-link block" style={{ marginTop: 8 }} {...linkTo(`/journal?view=calendar&day=${today}`)}>
+                  <a className="card-link block" style={{ marginTop: 8 }} {...linkTo(`/day/${today}`)}>
                     +{todays.length - 2} more today
                   </a>
                 )}
@@ -198,6 +212,33 @@ export default function Home() {
               })}
             </div>
           </section>
+
+          {/* Today at a glance + weekly review */}
+          <nav className="list home-links span-2" aria-label="Your day and week">
+            <a className="list-row" {...linkTo(`/day/${today}`)}>
+              <span className="list-icon" aria-hidden="true">
+                <CalendarRange size={20} />
+              </span>
+              <span className="grow">
+                <span className="block home-link-title">Today at a glance</span>
+                <span className="block small muted truncate">What you wrote, spent and noted today</span>
+              </span>
+              <ChevronRight size={18} className="faint" aria-hidden="true" />
+            </a>
+            <a className={'list-row' + (reviewReady ? ' home-link-ready' : '')} {...linkTo('/review')}>
+              <span className="list-icon" aria-hidden="true">
+                <Sparkles size={20} />
+              </span>
+              <span className="grow">
+                <span className="block home-link-title">
+                  Your weekly review
+                  {reviewReady && <span className="home-link-badge">Ready</span>}
+                </span>
+                <span className="block small muted truncate">Mood, writing and spending for the week</span>
+              </span>
+              <ChevronRight size={18} className="faint" aria-hidden="true" />
+            </a>
+          </nav>
 
           {/* Money this month */}
           <MoneyCard

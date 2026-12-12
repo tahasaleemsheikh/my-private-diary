@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, List, Mic, PenLine, Printer, Search, Star } from 'lucide-react';
+﻿import { useMemo, useState } from 'react';
+import { BookOpen, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, List, Mic, PenLine, Printer, Search, Star } from 'lucide-react';
 import { EmptyState, Fab, TopBar } from '../components/ui';
 import { CalendarMonth } from '../components/diary/CalendarMonth';
 import { EntryCard } from '../components/diary/EntryCard';
 import { FilterChip } from '../components/diary/FilterChip';
+import { linkTo } from '../components/diary/nav';
 import { addMonths, formatLong, formatMonth, monthOf, todayStr } from '../lib/dates';
 import { MOODS } from '../lib/defaults';
 import { navigate } from '../lib/router';
@@ -291,7 +292,7 @@ function CalendarView({
               {monthCount} {monthCount === 1 ? 'entry' : 'entries'}
               {month !== monthOf(today) && (
                 <>
-                  {' · '}
+                  {' Â· '}
                   <button className="link-btn" onClick={() => onMonth(monthOf(today))}>
                     Today
                   </button>
@@ -333,9 +334,14 @@ function CalendarView({
           ) : (
             <p className="muted small">Nothing written on this day.</p>
           )}
-          <button className="btn" onClick={() => onWrite(selected)}>
-            <PenLine size={17} aria-hidden="true" /> Write for this day
-          </button>
+          <div className="row-wrap">
+            <button className="btn" onClick={() => onWrite(selected)}>
+              <PenLine size={17} aria-hidden="true" /> Write for this day
+            </button>
+            <a className="btn" {...linkTo('/day/' + selected)}>
+              <CalendarRange size={17} aria-hidden="true" /> Whole day: diary, money, notes
+            </a>
+          </div>
         </section>
       )}
     </>

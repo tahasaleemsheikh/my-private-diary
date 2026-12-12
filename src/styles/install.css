@@ -1,0 +1,5 @@
+﻿/* Install help (iPhone / iPad steps) */
+.install-steps { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); }
+.install-steps strong { color: var(--text); }
+.install-inline-icon { vertical-align: -2px; color: var(--accent); }
+.install-note { margin-top: 2px; }
