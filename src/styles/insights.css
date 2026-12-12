@@ -1,0 +1,24 @@
+/* Insights screen */
+
+.insight-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .insight-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.mood-avg { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.mood-avg-emoji { font-size: 34px; line-height: 1; }
+
+.year-switch { gap: 0; }
+.year-label { font-weight: 650; min-width: 3.2em; text-align: center; }
+.icon-btn:disabled { opacity: 0.35; cursor: default; background: none; }
+
+.tag-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text); text-decoration: none; font-size: 14px; font-weight: 550;
+  min-height: 36px;
+}
+.tag-link:hover { background: var(--accent-weak); color: var(--accent); }
+
+.card-head .segmented button { padding: 6px 10px; font-size: 13px; }
+@media (max-width: 400px) {
+  #mood-title { font-size: 15px; }
+}
+.card-head.wrap { flex-wrap: wrap; row-gap: 6px; }
