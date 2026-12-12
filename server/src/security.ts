@@ -55,18 +55,3 @@ export function decodeB64(s: string): Buffer | null {
   if (typeof s !== 'string' || !/^[A-Za-z0-9+/_-]*={0,2}$/.test(s) || s.length % 4 === 1) return null;
   return Buffer.from(s, s.includes('-') || s.includes('_') ? 'base64url' : 'base64');
 }
-
-// Redeem codes: 12 characters in groups of four, without look-alike characters.
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
-
-export function newRedeemCode(): string {
-  const bytes = randomBytes(12);
-  let s = '';
-  for (const b of bytes) s += CODE_ALPHABET[b % CODE_ALPHABET.length];
-  return s.match(/.{4}/g)!.join('-');
-}
-
-export function normalizeRedeemCode(input: string): string {
-  const clean = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return clean.match(/.{1,4}/g)?.join('-') ?? '';
-}

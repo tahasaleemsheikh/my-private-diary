@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Cloud, CloudOff, Crown, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import { timeAgo } from '../../lib/dates';
 import { useSync, type SyncContextValue } from '../../lib/sync/SyncProvider';
 import '../../styles/account.css';
@@ -15,8 +15,6 @@ export function syncStatusText(s: Pick<SyncContextValue, 'status' | 'lastSyncAt'
       return 'Offline';
     case 'error':
       return 'Sync problem';
-    case 'needs-premium':
-      return 'Sync paused';
     case 'idle':
       return s.lastSyncAt ? `Synced ${timeAgo(s.lastSyncAt, now)}` : 'Signed in';
   }
@@ -36,7 +34,6 @@ export function SyncIcon({ status, size = 18 }: { status: SyncContextValue['stat
   if (status === 'syncing') return <RefreshCw size={size} className="sync-spin" aria-hidden="true" />;
   if (status === 'signed-out' || status === 'offline') return <CloudOff size={size} aria-hidden="true" />;
   if (status === 'error') return <AlertTriangle size={size} aria-hidden="true" />;
-  if (status === 'needs-premium') return <Crown size={size} aria-hidden="true" />;
   return <Cloud size={size} aria-hidden="true" />;
 }
 

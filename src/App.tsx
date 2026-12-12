@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -33,7 +33,6 @@ import Settings from './screens/Settings';
 import Trash from './screens/Trash';
 import More from './screens/More';
 import Account from './screens/Account';
-import Premium from './screens/Premium';
 import Wallets from './screens/Wallets';
 import Goals from './screens/Goals';
 import Review from './screens/Review';
@@ -41,7 +40,13 @@ import DayView from './screens/DayView';
 import ImportStatement from './screens/ImportStatement';
 
 /** Screens where the bottom tab bar is hidden on phones (full-screen editing). */
-const FULLSCREEN = ['entry', 'expense', 'note', 'print', 'recurring', 'account', 'premium', 'wallets', 'goals', 'import'];
+const FULLSCREEN = ['entry', 'expense', 'note', 'print', 'recurring', 'account', 'wallets', 'goals', 'import'];
+
+/** Replaces the current address with another route (for old links). */
+function Redirect({ to }: { to: string }) {
+  useEffect(() => navigate(to, { replace: true }), [to]);
+  return null;
+}
 
 function screenFor(route: Route): ReactNode {
   const [first, second] = route.parts;
@@ -78,7 +83,8 @@ function screenFor(route: Route): ReactNode {
     case 'account':
       return <Account parts={route.parts.slice(1)} />;
     case 'premium':
-      return <Premium />;
+      // Old links from when sync was a paid extra: it is free now, so show the account page.
+      return <Redirect to="/account" />;
     case 'wallets':
       return <Wallets parts={route.parts.slice(1)} />;
     case 'goals':
@@ -99,7 +105,7 @@ const TABS = [
   { path: '/journal', match: ['journal', 'entry', 'print', 'day'], label: 'Diary', icon: BookOpen },
   { path: '/money', match: ['money', 'expense', 'recurring', 'wallets', 'goals', 'import'], label: 'Money', icon: Wallet },
   { path: '/notes', match: ['notes', 'note'], label: 'Notes', icon: StickyNote },
-  { path: '/more', match: ['more', 'insights', 'review', 'search', 'settings', 'trash', 'account', 'premium'], label: 'More', icon: Menu },
+  { path: '/more', match: ['more', 'insights', 'review', 'search', 'settings', 'trash', 'account'], label: 'More', icon: Menu },
 ];
 
 const SIDEBAR = [

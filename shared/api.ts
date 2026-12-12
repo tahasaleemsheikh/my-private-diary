@@ -22,18 +22,13 @@ export interface KeyBundle {
   ct: string;
 }
 
-export type Plan = 'free' | 'trial' | 'premium';
-
+/** Sync, backup and reminders are free for every account. */
 export interface UserInfo {
   id: string;
   email: string;
   createdAt: number;
-  plan: Plan;
-  trialEndsAt: number | null;
-  premiumUntil: number | null;
-  /** True while the trial or Premium is active. Pull always works; push and uploads need this. */
-  syncEnabled: boolean;
   storageUsed: number;
+  /** Per-account storage cap (abuse protection), in bytes. */
   storageLimit: number;
 }
 
@@ -146,7 +141,7 @@ export interface SyncItemOut extends SyncItem {
   seq: number;
 }
 
-/** GET /sync/pull?since=<cursor>&limit=<n> -> PullRes. Works even without Premium. */
+/** GET /sync/pull?since=<cursor>&limit=<n> -> PullRes */
 export interface PullRes {
   items: SyncItemOut[];
   cursor: number;
@@ -154,7 +149,7 @@ export interface PullRes {
 }
 
 /**
- * POST /sync/push -> PushRes. 402 payment_required when sync is not enabled.
+ * POST /sync/push -> PushRes. 413 too_large when the account's storage is full.
  * Last write wins by updatedAt: an item is accepted when it is newer than the server copy.
  * When the server copy is newer (or equal with different content), it comes back in `conflicts`.
  */
@@ -170,7 +165,7 @@ export interface PushRes {
 /**
  * Photos and audio:
  *  PUT  /blobs/:id   body: application/octet-stream = iv (12 bytes) || ciphertext ; header x-blob-mime
- *                    -> 204. 402 without Premium, 413 too large / over quota.
+ *                    -> 204. 413 too large / over quota.
  *  GET  /blobs/:id   -> the same bytes, header x-blob-mime. 404 if missing.
  *  GET  /blobs       -> BlobListRes
  *  DELETE /blobs/:id -> 204
@@ -179,36 +174,13 @@ export interface BlobListRes {
   ids: string[];
 }
 
-// ---- billing --------------------------------------------------------------
-
-export interface PlanInfo {
-  id: 'monthly' | 'yearly';
-  name: string;
-  /** Display price, e.g. "$2.99 / month" */
-  price: string;
-  days: number;
-}
-
-/** GET /billing/plans -> PlansRes */
-export interface PlansRes {
-  plans: PlanInfo[];
-  /** Where to buy Premium (configured on the server), or null. */
-  checkoutUrl: string | null;
-  trialDays: number;
-}
-
-/** POST /billing/redeem -> MeRes. 404 not_found for unknown or used codes. */
-export interface RedeemReq {
-  code: string;
-}
-
 /** Admin (header Authorization: Bearer <ADMIN_TOKEN>):
- *  POST /admin/codes { days, count } -> { codes: string[] }
- *  GET  /admin/stats -> { users, premium, trial, items, blobsBytes }
+ *  GET  /admin/stats -> AdminStatsRes
  */
-export interface AdminCodesReq {
-  days: number;
-  count: number;
+export interface AdminStatsRes {
+  users: number;
+  items: number;
+  blobsBytes: number;
 }
 
 // ---- push reminders --------------------------------------------------------
@@ -242,7 +214,6 @@ export type ErrorCode =
   | 'email_taken'
   | 'forbidden'
   | 'not_found'
-  | 'payment_required'
   | 'too_large'
   | 'rate_limited'
   | 'server_error';
@@ -259,8 +230,7 @@ export const LIMITS = {
   itemBytes: 512 * 1024,
   /** Max size of one encrypted photo / audio clip. */
   blobBytes: 12 * 1024 * 1024,
-  trialStorage: 1024 * 1024 * 1024,
-  premiumStorage: 10 * 1024 * 1024 * 1024,
-  trialDays: 14,
+  /** Storage cap per account (records + photos), to protect the server from abuse. */
+  userStorage: 10 * 1024 * 1024 * 1024,
   kdfIterations: 600_000,
 } as const;

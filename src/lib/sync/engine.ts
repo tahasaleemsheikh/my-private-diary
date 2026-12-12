@@ -18,10 +18,8 @@ export interface SyncResult {
   changed: number;
   blobsUp: number;
   blobsDown: number;
-  /** Sync is not enabled for this account (trial over): nothing was uploaded. */
-  needsPremium: boolean;
   /** Uploading photos stopped (storage full or a file too large). */
-  blobError: 'payment_required' | 'too_large' | null;
+  blobError: 'too_large' | null;
   session: SyncSession;
 }
 
@@ -82,7 +80,6 @@ export class SyncEngine {
       changed: 0,
       blobsUp: 0,
       blobsDown: 0,
-      needsPremium: false,
       blobError: null,
       session,
     };
@@ -90,16 +87,7 @@ export class SyncEngine {
     // 1. Send what changed here.
     const dirty = await vault.getDirty();
     for (const batch of chunks(dirty, LIMITS.pushItems)) {
-      let res;
-      try {
-        res = await api.push({ items: batch.map(toItem) });
-      } catch (e) {
-        if (isApiError(e, 'payment_required')) {
-          result.needsPremium = true;
-          break;
-        }
-        throw e;
-      }
+      const res = await api.push({ items: batch.map(toItem) });
       const accepted = new Set(res.accepted);
       const conflictIds = new Set(res.conflicts.map((c) => c.id));
       // The server's copy wins for conflicts: stop treating ours as unsent, then take theirs.
@@ -120,27 +108,20 @@ export class SyncEngine {
 
     // 3. Photos and voice notes.
     if (opts.blobs !== false) {
-      if (!result.needsPremium) {
-        for (const id of await vault.listUnsyncedBlobs()) {
-          const blob = await vault.getRawBlob(id);
-          if (!blob) continue;
-          try {
-            await api.putBlob(id, blob.mime, blob.data);
-          } catch (e) {
-            if (isApiError(e, 'payment_required')) {
-              result.needsPremium = true;
-              result.blobError = 'payment_required';
-              break;
-            }
-            if (isApiError(e, 'too_large')) {
-              result.blobError = 'too_large';
-              break;
-            }
-            throw e;
+      for (const id of await vault.listUnsyncedBlobs()) {
+        const blob = await vault.getRawBlob(id);
+        if (!blob) continue;
+        try {
+          await api.putBlob(id, blob.mime, blob.data);
+        } catch (e) {
+          if (isApiError(e, 'too_large')) {
+            result.blobError = 'too_large';
+            break;
           }
-          await vault.markBlobSynced(id);
-          result.blobsUp++;
+          throw e;
         }
+        await vault.markBlobSynced(id);
+        result.blobsUp++;
       }
       // Photos and voice notes removed here: remove the server copies too.
       const gone = await vault.pendingBlobDeletes();

@@ -24,7 +24,7 @@ The full contract is in [`../shared/api.ts`](../shared/api.ts).
 cd server
 npm install
 npm run dev        # http://localhost:8787/api/v1  (data in server/.data, PGlite)
-npm test           # 55 tests, in-memory database
+npm test           # 51 tests, in-memory database
 npm run typecheck
 ```
 
@@ -40,10 +40,7 @@ This needs Node.js 23.6 or newer, which runs the TypeScript files directly with 
 | `DATA_DIR` | `server/.data` | PGlite folder, or `:memory:` |
 | `SERVER_SECRET` | dev value | **Required in production.** Long random string. Keep it stable. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:4173` | Comma-separated web app origins, e.g. `https://you.github.io` |
-| `TRIAL_DAYS` | `14` | Free trial of sync for new accounts |
-| `CHECKOUT_URL` | – | "Buy Premium" link shown in the app |
-| `PRICE_MONTHLY` / `PRICE_YEARLY` | `$2.99 / month` / `$19.99 / year` | Prices shown in the app |
-| `ADMIN_TOKEN` | – | Turns on `/admin/*` (create codes, stats) |
+| `ADMIN_TOKEN` | – | Turns on `GET /api/v1/admin/stats` (users, items, stored bytes) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | – | Turns on daily-reminder push notifications |
 | `TRUST_PROXY` | `false` | Set to `1` behind a proxy that sets `X-Forwarded-For` (Render, Railway, Fly) |
 | `NODE_ENV` | – | `production` makes `SERVER_SECRET` mandatory |
@@ -62,21 +59,14 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 npm run vapid    # prints VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY, add them to the environment
 ```
 
-Once a minute the server sends "Time to write about your day ✍️" to each subscription whose local time matches. It sends at most once a day, and only while the user's trial or Premium is active.
+Once a minute the server sends "Time to write about your day ✍️" to each subscription whose local time matches. It sends at most once a day.
 
-## Premium codes
+## Free for everyone
 
-Sell Premium any way you like, for example by bank transfer, JazzCash or Gumroad, then hand out codes:
+Sync, encrypted backup with photos and daily reminders are free for every account, with no time limit.
+Each account can store up to 10 GB (records and photos together, `LIMITS.userStorage` in `shared/api.ts`) so one account can't fill the server.
 
-```bash
-npm run codes -- 10 365     # 10 codes, 365 days each (uses DATABASE_URL / DATA_DIR)
-# or over HTTP:
-curl -X POST https://your-server/api/v1/admin/codes \
-  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"days":30,"count":5}'
-```
-
-Users enter a code in the app under **Premium → Redeem code**.
+Databases created by older versions may still have `users.trial_ends_at`, `users.premium_until` and a `redeem_codes` table. The server no longer uses them; they are left in place and are harmless.
 
 ## Deploy
 
@@ -84,7 +74,7 @@ Use a managed Postgres database, such as [Neon](https://neon.tech) or [Supabase]
 
 **Render / Railway (Docker):**
 1. Create a web service from this repository with Dockerfile path `server/Dockerfile` and the repository root as the build context.
-2. Set `DATABASE_URL`, `SERVER_SECRET`, `ALLOWED_ORIGINS=https://<you>.github.io`, `TRUST_PROXY=1` and `NODE_ENV=production`. Optionally set VAPID keys, `ADMIN_TOKEN` and `CHECKOUT_URL`.
+2. Set `DATABASE_URL`, `SERVER_SECRET`, `ALLOWED_ORIGINS=https://<you>.github.io`, `TRUST_PROXY=1` and `NODE_ENV=production`. Optionally set VAPID keys and `ADMIN_TOKEN`.
 3. Health check path: `/api/v1/health`.
 
 **Fly.io:**

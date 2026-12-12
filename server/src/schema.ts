@@ -3,6 +3,9 @@ import type { Db } from './db.ts';
 /**
  * Idempotent migrations. Every statement can run again safely.
  * Nothing here can hold readable diary content: items and blobs are ciphertext from the device.
+ *
+ * Older databases may still have users.trial_ends_at, users.premium_until and a redeem_codes table
+ * from when sync was paid. They are no longer read or written and are left in place on purpose.
  */
 const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -21,8 +24,6 @@ const MIGRATIONS: string[] = [
     rec_auth_salt   bytea NOT NULL,
     rec_auth_hash   bytea NOT NULL,
     created_at      bigint NOT NULL,
-    trial_ends_at   bigint,
-    premium_until   bigint,
     storage_used    bigint NOT NULL DEFAULT 0
   )`,
   `CREATE TABLE IF NOT EXISTS sessions (
@@ -55,13 +56,6 @@ const MIGRATIONS: string[] = [
     size        integer NOT NULL,
     created_at  bigint NOT NULL,
     PRIMARY KEY (user_id, id)
-  )`,
-  `CREATE TABLE IF NOT EXISTS redeem_codes (
-    code        text PRIMARY KEY,
-    days        integer NOT NULL,
-    created_at  bigint NOT NULL,
-    used_by     text REFERENCES users(id) ON DELETE SET NULL,
-    used_at     bigint
   )`,
   `CREATE TABLE IF NOT EXISTS push_subscriptions (
     endpoint        text PRIMARY KEY,

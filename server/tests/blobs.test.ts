@@ -63,21 +63,21 @@ describe('encrypted files', () => {
 
   it('refuses uploads over the storage limit', async () => {
     const r = await register(s);
-    await s.db.query('UPDATE users SET storage_used = $1 WHERE id = $2', [LIMITS.trialStorage - 50, r.user.id]);
+    await s.db.query('UPDATE users SET storage_used = $1 WHERE id = $2', [LIMITS.userStorage - 50, r.user.id]);
     const res = await put(r.token, 'over', bytes(100));
     expect(res.status).toBe(413);
     expect((await put(r.token, 'fits', bytes(40))).status).toBe(204);
   });
 
-  it('uploads need Premium after the trial; downloads keep working', async () => {
+  it('uploads keep working for an account that is more than a year old', async () => {
     const start = s.clock.now();
     const r = await register(s);
     await put(r.token, 'keep', bytes(64));
-    s.clock.advance(15 * 86_400_000);
+    s.clock.advance(400 * 86_400_000);
     try {
-      const res = await put(r.token, 'new', bytes(64));
-      expect(res.status).toBe(402);
+      expect((await put(r.token, 'new', bytes(64))).status).toBe(204);
       expect((await call(s, 'GET', '/blobs/keep', { token: r.token })).status).toBe(200);
+      expect((await call(s, 'GET', '/blobs/new', { token: r.token })).status).toBe(200);
     } finally {
       s.clock.set(start);
     }

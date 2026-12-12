@@ -11,9 +11,8 @@ import {
   type BlobListRes,
   type ErrorCode,
   type KeyBundle,
+  type AdminStatsRes,
   type MeRes,
-  type Plan,
-  type PlansRes,
   type PreloginRes,
   type PullRes,
   type PushRes,
@@ -30,7 +29,6 @@ import {
   badRequest,
   invalidCredentials,
   notFound,
-  paymentRequired,
   rateLimited,
   tooLarge,
   unauthorized,
@@ -42,9 +40,7 @@ import {
   fakeBytes,
   hashSecret,
   newId,
-  newRedeemCode,
   newToken,
-  normalizeRedeemCode,
   safeEqual,
   sha256,
   verifySecret,
@@ -73,8 +69,6 @@ export interface UserRow {
   rec_auth_salt: Uint8Array;
   rec_auth_hash: Uint8Array;
   created_at: number;
-  trial_ends_at: number | null;
-  premium_until: number | null;
   storage_used: number;
 }
 
@@ -89,8 +83,6 @@ interface ItemRow {
 }
 
 type Env = { Variables: { user: UserRow; sessionId: string } };
-
-const DAY = 86_400_000;
 
 // ---------------------------------------------------------------------------
 // Validation
@@ -171,17 +163,6 @@ async function readJson<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
 
 // ---------------------------------------------------------------------------
 
-export function planOf(u: Pick<UserRow, 'premium_until' | 'trial_ends_at'>, t: number) {
-  const premium = u.premium_until != null && u.premium_until > t;
-  const trial = !premium && u.trial_ends_at != null && u.trial_ends_at > t;
-  const plan: Plan = premium ? 'premium' : trial ? 'trial' : 'free';
-  return {
-    plan,
-    syncEnabled: plan !== 'free',
-    storageLimit: premium ? LIMITS.premiumStorage : trial ? LIMITS.trialStorage : 0,
-  };
-}
-
 function errorStatus(status: number): { status: Status; code: ErrorCode } {
   switch (status) {
     case 400:
@@ -207,20 +188,13 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
 
   // -- helpers ----------------------------------------------------------------
 
-  const userInfo = (u: UserRow): UserInfo => {
-    const p = planOf(u, now());
-    return {
-      id: u.id,
-      email: u.email,
-      createdAt: u.created_at,
-      plan: p.plan,
-      trialEndsAt: u.trial_ends_at,
-      premiumUntil: u.premium_until,
-      syncEnabled: p.syncEnabled,
-      storageUsed: u.storage_used,
-      storageLimit: p.storageLimit,
-    };
-  };
+  const userInfo = (u: UserRow): UserInfo => ({
+    id: u.id,
+    email: u.email,
+    createdAt: u.created_at,
+    storageUsed: u.storage_used,
+    storageLimit: LIMITS.userStorage,
+  });
 
   const keyBundleOf = (u: UserRow): KeyBundle => ({ salt: u.kdf_salt, iterations: u.kdf_iterations, iv: u.key_iv, ct: u.key_ct });
   const recoveryOf = (u: UserRow): KeyBundle => ({ salt: u.rec_salt, iterations: u.rec_iterations, iv: u.rec_iv, ct: u.rec_ct });
@@ -305,11 +279,6 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
     const { session_id, last_used_at: _ignored, ...user } = row;
     c.set('user', user);
     c.set('sessionId', session_id);
-    await next();
-  };
-
-  const requireSync: MiddlewareHandler<Env> = async (c, next) => {
-    if (!planOf(c.get('user'), now()).syncEnabled) throw paymentRequired();
     await next();
   };
 
@@ -400,8 +369,8 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
       const res = await db.transaction(async (tx) => {
         await tx.query(
           `INSERT INTO users (id, email, auth_salt, auth_hash, kdf_salt, kdf_iterations, key_iv, key_ct,
-             rec_salt, rec_iterations, rec_iv, rec_ct, rec_auth_salt, rec_auth_hash, created_at, trial_ends_at, premium_until, storage_used)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,NULL,0)`,
+             rec_salt, rec_iterations, rec_iv, rec_ct, rec_auth_salt, rec_auth_hash, created_at, storage_used)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,0)`,
           [
             id,
             body.email,
@@ -418,7 +387,6 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
             rec.salt,
             rec.hash,
             t,
-            config.trialDays > 0 ? t + config.trialDays * DAY : null,
           ],
         );
         const token = await createSession(tx, id, body.deviceName);
@@ -607,7 +575,7 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
     return c.json(res);
   });
 
-  api.post('/sync/push', requireAuth, requireSync, limit(24 * 1024 * 1024), async (c) => {
+  api.post('/sync/push', requireAuth, limit(24 * 1024 * 1024), async (c) => {
     const user = c.get('user');
     const { items } = await readJson(c, z.object({ items: z.array(syncItemSchema).max(LIMITS.pushItems) }));
     const res = await db.transaction(async (tx) => {
@@ -649,9 +617,8 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
         }
       }
       if (delta > 0) {
-        const limitBytes = planOf(user, now()).storageLimit;
         const fresh = await getUser(tx, user.id);
-        if (fresh.storage_used + delta > limitBytes) throw tooLarge('Your storage is full');
+        if (fresh.storage_used + delta > LIMITS.userStorage) throw tooLarge('Your storage is full');
       }
       if (delta !== 0) await tx.query('UPDATE users SET storage_used = storage_used + $1 WHERE id = $2', [delta, user.id]);
       const cursor =
@@ -676,7 +643,7 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
     return c.json<BlobListRes>({ ids: rows.map((r) => r.id) });
   });
 
-  api.put('/blobs/:id', requireAuth, requireSync, limit(LIMITS.blobBytes + 1024), async (c) => {
+  api.put('/blobs/:id', requireAuth, limit(LIMITS.blobBytes + 1024), async (c) => {
     const user = c.get('user');
     const id = blobId(c);
     const mimeHeader = c.req.header('x-blob-mime') ?? 'application/octet-stream';
@@ -689,7 +656,7 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
       const old = (await tx.query<{ size: number }>('SELECT size FROM blobs WHERE user_id = $1 AND id = $2', [user.id, id]))[0];
       const delta = data.length - (old?.size ?? 0);
       const fresh = await getUser(tx, user.id);
-      if (delta > 0 && fresh.storage_used + delta > planOf(fresh, now()).storageLimit) throw tooLarge('Your storage is full');
+      if (delta > 0 && fresh.storage_used + delta > LIMITS.userStorage) throw tooLarge('Your storage is full');
       await tx.query(
         `INSERT INTO blobs (user_id, id, mime, data, size, created_at) VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT (user_id, id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, size = EXCLUDED.size`,
@@ -725,65 +692,13 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
     return c.body(null, 204);
   });
 
-  // -- billing ------------------------------------------------------------------
-
-  api.get('/billing/plans', (c) => {
-    const res: PlansRes = {
-      plans: [
-        { id: 'monthly', name: 'Monthly', price: config.priceMonthly, days: 30 },
-        { id: 'yearly', name: 'Yearly', price: config.priceYearly, days: 365 },
-      ],
-      checkoutUrl: config.checkoutUrl,
-      trialDays: config.trialDays,
-    };
-    return c.json(res);
-  });
-
-  api.post('/billing/redeem', requireAuth, limit(4096), async (c) => {
-    const user = c.get('user');
-    if (!limiter.hit('redeem:' + user.id, config.rateLimits.authPerEmail, 60_000)) throw rateLimited();
-    const { code } = await readJson(c, z.object({ code: z.string().min(4).max(64) }));
-    const normalized = normalizeRedeemCode(code);
-    const t = now();
-    const updated = await db.transaction(async (tx) => {
-      const rows = await tx.query<{ days: number }>(
-        'SELECT days FROM redeem_codes WHERE code = $1 AND used_by IS NULL FOR UPDATE',
-        [normalized],
-      );
-      if (!rows[0]) throw notFound('This code is not valid or has already been used');
-      await tx.query('UPDATE redeem_codes SET used_by = $1, used_at = $2 WHERE code = $3', [user.id, t, normalized]);
-      await tx.query(
-        'UPDATE users SET premium_until = GREATEST(COALESCE(premium_until, 0), $1::bigint) + $2::bigint WHERE id = $3',
-        [t, rows[0].days * DAY, user.id],
-      );
-      return getUser(tx, user.id);
-    });
-    return c.json<MeRes>({ user: userInfo(updated) });
-  });
-
   // -- admin --------------------------------------------------------------------
 
-  api.post('/admin/codes', requireAdmin, limit(4096), async (c) => {
-    const { days, count } = await readJson(
-      c,
-      z.object({ days: z.number().int().min(1).max(3650), count: z.number().int().min(1).max(1000) }),
-    );
-    const codes = await createRedeemCodes(db, days, count, now());
-    return c.json({ codes });
-  });
-
   api.get('/admin/stats', requireAdmin, async (c) => {
-    const t = now();
-    const [u] = await db.query<{ users: number; premium: number; trial: number }>(
-      `SELECT COUNT(*)::int AS users,
-              COUNT(*) FILTER (WHERE premium_until > $1)::int AS premium,
-              COUNT(*) FILTER (WHERE (premium_until IS NULL OR premium_until <= $1) AND trial_ends_at > $1)::int AS trial
-         FROM users`,
-      [t],
-    );
+    const [u] = await db.query<{ users: number }>('SELECT COUNT(*)::int AS users FROM users');
     const [i] = await db.query<{ items: number }>('SELECT COUNT(*)::int AS items FROM items');
     const [b] = await db.query<{ bytes: number }>('SELECT COALESCE(SUM(size), 0)::bigint AS bytes FROM blobs');
-    return c.json({ users: u.users, premium: u.premium, trial: u.trial, items: i.items, blobsBytes: Number(b.bytes) });
+    return c.json<AdminStatsRes>({ users: u.users, items: i.items, blobsBytes: Number(b.bytes) });
   });
 
   // -- push reminders -----------------------------------------------------------
@@ -796,7 +711,6 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
   api.post('/push/subscribe', requireAuth, limit(8192), async (c) => {
     if (!config.vapid) throw notFound('Reminders are not available on this server');
     const user = c.get('user');
-    if (!planOf(user, now()).syncEnabled) throw paymentRequired();
     const body = await readJson(
       c,
       z.object({
@@ -839,18 +753,4 @@ export function createApp({ db, config, now = Date.now }: AppDeps) {
 
   app.route(API_PREFIX, api);
   return app;
-}
-
-/** Creates single-use Premium codes (also used by scripts/codes.ts). */
-export async function createRedeemCodes(db: Db, days: number, count: number, t = Date.now()): Promise<string[]> {
-  const codes: string[] = [];
-  while (codes.length < count) {
-    const code = newRedeemCode();
-    const rows = await db.query(
-      'INSERT INTO redeem_codes (code, days, created_at) VALUES ($1, $2, $3) ON CONFLICT (code) DO NOTHING RETURNING code',
-      [code, days, t],
-    );
-    if (rows.length) codes.push(code);
-  }
-  return codes;
 }

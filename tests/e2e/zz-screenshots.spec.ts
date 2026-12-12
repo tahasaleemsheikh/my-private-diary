@@ -32,7 +32,7 @@ test('screenshots', async ({ page }, info) => {
 
   await page.goto('/');
   await shot('01-welcome');
-  await setupDiary(page, { name: 'Taha', currency: 'PKR' });
+  await setupDiary(page, { name: 'Sara', currency: 'PKR' });
 
   await addEntry(page, 'Picnic by the lake', 'We packed sandwiches and chai and sat by the water until sunset. The kids fed the ducks.', 'Great', daysAgo(0));
   await addEntry(page, 'Busy day at work', 'Three meetings back to back. Finished the report though.', 'Okay', daysAgo(1));
@@ -78,7 +78,6 @@ test('screenshots', async ({ page }, info) => {
     ['16-day', '/day'],
     ['17-import', '/import'],
     ['18-account', '/account'],
-    ['19-premium', '/premium'],
   ] as const) {
     await go(page, path);
     await page.waitForTimeout(400);

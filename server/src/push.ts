@@ -63,10 +63,7 @@ interface SubRow {
 /** Sends every reminder that is due at time `now`. Safe to call as often as you like. */
 export async function runReminders(db: Db, now: number, send: PushSender): Promise<{ sent: number; removed: number }> {
   const subs = await db.query<SubRow>(
-    `SELECT p.endpoint, p.p256dh, p.auth, p.remind_time, p.timezone, p.days, p.last_sent_date
-       FROM push_subscriptions p JOIN users u ON u.id = p.user_id
-      WHERE u.premium_until > $1 OR u.trial_ends_at > $1`,
-    [now],
+    'SELECT endpoint, p256dh, auth, remind_time, timezone, days, last_sent_date FROM push_subscriptions',
   );
   let sent = 0;
   let removed = 0;

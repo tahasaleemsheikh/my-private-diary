@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LIMITS } from '../../shared/api.ts';
 import {
   authKey,
   bundle,
@@ -74,12 +75,17 @@ describe('basics', () => {
 });
 
 describe('register and login', () => {
-  it('registers with a 14-day trial and returns the stored key bundles', async () => {
+  it('registers a free account and returns the stored key bundles', async () => {
     const email = uniqueEmail();
     const r = await register(s, email, 3);
     expect(r.token.length).toBeGreaterThan(30);
-    expect(r.user).toMatchObject({ email, plan: 'trial', syncEnabled: true, storageUsed: 0, premiumUntil: null });
-    expect(r.user.trialEndsAt).toBe(s.clock.now() + 14 * 86_400_000);
+    expect(r.user).toEqual({
+      id: expect.any(String),
+      email,
+      createdAt: s.clock.now(),
+      storageUsed: 0,
+      storageLimit: LIMITS.userStorage,
+    });
     expect(r.keyBundle).toEqual(bundle(3));
     expect(r.recovery).toEqual(bundle(103, 10_000));
   });

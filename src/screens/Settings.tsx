@@ -19,10 +19,10 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { Cloud, Crown, Landmark, PiggyBank } from 'lucide-react';
+import { Cloud, Landmark, PiggyBank } from 'lucide-react';
 import { BiometricSettings } from '../components/BiometricUnlock';
 import { PinSettings } from '../components/PinLock';
-import { InstallHelp } from '../components/InstallHelp';
+import { ApkDownloadRow, InstallHelp } from '../components/InstallHelp';
 import { PasswordField, RecoveryKeyBox, recoveryKeyText } from '../components/PasswordField';
 import { EmptyState, Field, Modal, Segmented, Spinner, Switch, TopBar, useConfirm, useToast } from '../components/ui';
 import { WrongKeyError } from '../lib/crypto';
@@ -580,14 +580,13 @@ function MainSettings() {
           <NameField />
         </Section>
 
-        <Section title="Account & Premium">
+        <Section title="Account & sync">
           <NavRow
             icon={<Cloud size={20} />}
             label="Account & sync"
-            description="Use your diary on phone and PC. End-to-end encrypted."
+            description="Free. Sync your diary across phone and PC, end-to-end encrypted."
             onClick={() => navigate('/account')}
           />
-          <NavRow icon={<Crown size={20} />} label="Premium" onClick={() => navigate('/premium')} />
         </Section>
 
         <Section title="Appearance">
@@ -793,6 +792,7 @@ function MainSettings() {
 
         <Section title="App">
           <InstallHelp />
+          <ApkDownloadRow />
         </Section>
 
         <Section title="Danger zone">

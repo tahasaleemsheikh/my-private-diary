@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { BarChart3, ChevronRight, Crown, Download, Lock, Repeat, Search, Settings, ShieldCheck, Trash2 } from 'lucide-react';
-import { PlanBadge } from '../components/sync/PlanBadge';
+import { BarChart3, CalendarRange, ChevronRight, Download, Lock, Repeat, Search, Settings, ShieldCheck, Trash2 } from 'lucide-react';
 import { SyncIcon, syncStatusText, useNow } from '../components/sync/SyncBadge';
 import { TopBar, useToast } from '../components/ui';
 import { APP_NAME, APP_VERSION } from '../lib/defaults';
@@ -12,12 +11,14 @@ import { useSync } from '../lib/sync/SyncProvider';
 function Row({
   icon,
   label,
+  desc,
   hint,
   onClick,
   chevron = true,
 }: {
   icon: ReactNode;
   label: string;
+  desc?: string;
   hint?: ReactNode;
   onClick: () => void;
   chevron?: boolean;
@@ -31,6 +32,7 @@ function Row({
         <span className="block" style={{ fontWeight: 550 }}>
           {label}
         </span>
+        {desc && <span className="block small muted">{desc}</span>}
       </span>
       {hint !== undefined && <span className="small muted">{hint}</span>}
       {chevron && <ChevronRight size={18} className="faint" aria-hidden="true" />}
@@ -57,16 +59,16 @@ export default function More() {
             hint={syncStatusText(sync, now)}
             onClick={() => navigate('/account')}
           />
-          <Row
-            icon={<Crown size={20} />}
-            label="Premium"
-            hint={sync.user ? <PlanBadge user={sync.user} /> : undefined}
-            onClick={() => navigate('/premium')}
-          />
         </div>
 
         <div className="list">
           <Row icon={<BarChart3 size={20} />} label="Insights" onClick={() => navigate('/insights')} />
+          <Row
+            icon={<CalendarRange size={20} />}
+            label="Weekly review"
+            desc="Your week's writing, mood and money"
+            onClick={() => navigate('/review')}
+          />
           <Row icon={<Search size={20} />} label="Search" onClick={() => navigate('/search')} />
           <Row
             icon={<Repeat size={20} />}

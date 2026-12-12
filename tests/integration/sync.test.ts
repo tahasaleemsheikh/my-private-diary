@@ -94,7 +94,7 @@ async function twoDevices() {
   await phone.putBlob('th_p1', new TextEncoder().encode('PHOTO-BYTES-thumb'), 'image/jpeg');
   const { recoveryKey } = await signUp(phone, EMAIL, PW, cfg);
   const first = await new SyncEngine(phone, api).sync();
-  expect(first).toMatchObject({ pushed: 2, blobsUp: 2, needsPremium: false });
+  expect(first).toMatchObject({ pushed: 2, blobsUp: 2, blobError: null });
 
   const laptop = await signInNewDevice(await newDb(), EMAIL, PW, { ...cfg, deviceName: 'Laptop' });
   await new SyncEngine(laptop, api).sync();
@@ -162,26 +162,18 @@ describe('sync between two devices through the real server', () => {
     expect(await phone.pendingBlobDeletes()).toEqual([]);
   });
 
-  it('after the trial, uploads stop but nothing is lost, and Premium turns them back on', async () => {
+  it('sync is free with no time limit: it still works more than a year later', async () => {
     const { phone, laptop } = await twoDevices();
-    server.clock.advance(15 * DAY);
-    await phone.put(entry('e2', 'written after the trial', 6000));
-    const blocked = await new SyncEngine(phone, api).sync();
-    expect(blocked.needsPremium).toBe(true);
-    expect((await phone.getDirty()).map((r) => r.id)).toEqual(['e2']); // still queued
+    server.clock.advance(400 * DAY);
+    await phone.put(entry('e2', 'written a year later', 6000, ['p2']));
+    await phone.putBlob('p2', new TextEncoder().encode('PHOTO-BYTES-later'), 'image/jpeg');
+    const res = await new SyncEngine(phone, api).sync();
+    expect(res).toMatchObject({ pushed: 1, blobsUp: 1, blobError: null });
+    expect(await phone.getDirty()).toEqual([]);
 
-    const res = await server.fetch('http://localhost/api/v1/admin/codes', {
-      method: 'POST',
-      headers: { authorization: 'Bearer ' + server.config.adminToken, 'content-type': 'application/json' },
-      body: JSON.stringify({ days: 365, count: 1 }),
-    });
-    const { codes } = (await res.json()) as { codes: string[] };
-    const me = await api.withToken((await loadSession(phone))!.token).redeem(codes[0]);
-    expect(me.user.plan).toBe('premium');
-
-    expect((await new SyncEngine(phone, api).sync()).needsPremium).toBe(false);
     await new SyncEngine(laptop, api).sync();
-    expect(((await byId(laptop)).e2 as Entry).body).toBe('written after the trial');
+    expect(((await byId(laptop)).e2 as Entry).body).toBe('written a year later');
+    expect(await blobText(laptop, 'p2')).toBe('PHOTO-BYTES-later');
   });
 
   it('a password change on one device applies to the account', async () => {

@@ -189,19 +189,24 @@ describe('sync engine behaviour', () => {
     expect(after!.lastSyncAt).not.toBeNull();
   });
 
-  it('without Premium nothing is uploaded, but downloading still works', async () => {
+  it('when cloud storage is full, records still sync and photos wait on this device', async () => {
     const { server, a, b, engA, engB } = await twoDevices();
     await b.putMany([note('n-before', 'arrives', 2000)]);
     await engB.sync();
-    server.user(EMAIL).syncEnabled = false;
-    await a.putMany([note('n-local', 'stays here', 3000)]);
+    server.user(EMAIL).storageFull = true;
+    await a.putMany([note('n-local', 'sent', 3000)]);
     await a.putBlob('ph9', new Uint8Array([1]), 'image/jpeg');
     const res = await engA.sync();
-    expect(res.needsPremium).toBe(true);
-    expect(res.pushed).toBe(0);
+    expect(res.blobError).toBe('too_large');
+    expect(res.pushed).toBe(1);
     expect((await titles(a))['n-before']).toBe('arrives');
-    expect((await a.getDirty()).map((r) => r.id)).toEqual(['n-local']);
+    expect(await a.getDirty()).toEqual([]);
     expect(await a.listUnsyncedBlobs()).toEqual(['ph9']);
+
+    server.user(EMAIL).storageFull = false;
+    const again = await engA.sync();
+    expect(again.blobError).toBeNull();
+    expect(await a.listUnsyncedBlobs()).toEqual([]);
   });
 
   it('a signed-out device (revoked session) gets an unauthorized error', async () => {

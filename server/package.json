@@ -12,8 +12,7 @@
     "start": "node src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "vapid": "node scripts/vapid.ts",
-    "codes": "node scripts/codes.ts"
+    "vapid": "node scripts/vapid.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

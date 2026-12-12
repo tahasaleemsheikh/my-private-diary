@@ -1,8 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { AlertTriangle, Cloud, Crown, HardDrive, LogOut, RefreshCw, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
+import { AlertTriangle, Cloud, HardDrive, LogOut, RefreshCw, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { PasswordField, RecoveryKeyBox, recoveryKeyText } from '../components/PasswordField';
 import { DeviceList } from '../components/sync/DeviceList';
-import { PlanBadge, formatBytes } from '../components/sync/PlanBadge';
 import { ReminderSettings } from '../components/sync/ReminderSettings';
 import { SignInForm } from '../components/sync/SignInForm';
 import { SyncIcon, syncStatusText, useNow } from '../components/sync/SyncBadge';
@@ -11,7 +10,6 @@ import { WrongKeyError } from '../lib/crypto';
 import { timeAgo } from '../lib/dates';
 import { APP_NAME } from '../lib/defaults';
 import { downloadBlob } from '../lib/files';
-import { navigate } from '../lib/router';
 import { errorMessage } from '../lib/sync/api';
 import { SignInCancelled, isValidEmail } from '../lib/sync/account';
 import { useSync } from '../lib/sync/SyncProvider';
@@ -39,7 +37,10 @@ function Benefits() {
           <HardDrive size={18} aria-hidden="true" /> Encrypted cloud backup, so a lost phone doesn't mean a lost diary.
         </li>
       </ul>
-      <p className="small muted">Free for 14 days, no card needed. Your diary keeps working on this device either way.</p>
+      <p className="small muted">
+        Free. Sync your diary across phone and PC, end-to-end encrypted. Your diary keeps working on this device either
+        way.
+      </p>
     </section>
   );
 }
@@ -215,19 +216,10 @@ function SyncCard() {
           <RefreshCw size={16} className={busy ? 'sync-spin' : ''} aria-hidden="true" /> Sync now
         </button>
       </div>
-      {sync.error && sync.status !== 'needs-premium' && (
+      {sync.error && (
         <div className="banner banner-danger" role="alert">
           <AlertTriangle size={18} aria-hidden="true" />
           <span>{sync.error}</span>
-        </div>
-      )}
-      {sync.status === 'needs-premium' && (
-        <div className="banner">
-          <Crown size={18} aria-hidden="true" />
-          <span>
-            Your free trial has ended, so changes stay on this device for now. Nothing is lost.{' '}
-            <a href="#/premium">Get Premium</a> to keep syncing.
-          </span>
         </div>
       )}
       {sync.blobError === 'too_large' && (
@@ -238,6 +230,18 @@ function SyncCard() {
       )}
     </section>
   );
+}
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let v = n / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
 }
 
 function StorageMeter() {
@@ -334,7 +338,6 @@ function SignedIn() {
   const confirm = useConfirm();
   const toast = useToast();
   const [deleting, setDeleting] = useState(false);
-  const isPremium = sync.user?.plan === 'premium' && (sync.user.premiumUntil ?? 0) > Date.now();
 
   async function signOut() {
     const ok = await confirm({
@@ -359,14 +362,9 @@ function SignedIn() {
             <div className="small muted">Signed in as</div>
             <div className="acc-strong acc-email truncate">{sync.email}</div>
           </div>
-          <PlanBadge user={sync.user} />
         </div>
         <StorageMeter />
-        {!isPremium && (
-          <button type="button" className="btn btn-block" onClick={() => navigate('/premium')}>
-            <Crown size={16} aria-hidden="true" /> {sync.user?.plan === 'trial' ? 'Keep Premium after the trial' : 'Get Premium'}
-          </button>
-        )}
+        <p className="small muted">Sync, encrypted backup and reminders are free, with no time limit.</p>
       </section>
 
       <SyncCard />

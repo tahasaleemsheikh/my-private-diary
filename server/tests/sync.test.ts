@@ -131,7 +131,7 @@ describe('push and pull', () => {
 
   it('is rejected when the storage is full', async () => {
     const r = await register(s);
-    await s.db.query('UPDATE users SET storage_used = $1 WHERE id = $2', [LIMITS.trialStorage - 10, r.user.id]);
+    await s.db.query('UPDATE users SET storage_used = $1 WHERE id = $2', [LIMITS.userStorage - 10, r.user.id]);
     const res = await push(r.token, [item('full', 1)]);
     expect(res.status).toBe(413);
     expect((await json(res)).code).toBe('too_large');
@@ -139,20 +139,20 @@ describe('push and pull', () => {
   });
 });
 
-describe('when the trial ends', () => {
-  it('push needs Premium (402) but the data can still be downloaded', async () => {
+describe('sync is free with no time limit', () => {
+  it('push and pull keep working for an account that is more than a year old', async () => {
     const start = s.clock.now();
     const r = await register(s);
     await push(r.token, [item('kept', 1)]);
-    s.clock.advance(15 * DAY);
+    s.clock.advance(400 * DAY);
     try {
       const me = (await json(await call(s, 'GET', '/auth/me', { token: r.token }))).user;
-      expect(me).toMatchObject({ plan: 'free', syncEnabled: false, storageLimit: 0 });
+      expect(me.storageLimit).toBe(LIMITS.userStorage);
       const res = await push(r.token, [item('new', 2)]);
-      expect(res.status).toBe(402);
-      expect((await json(res)).code).toBe('payment_required');
+      expect(res.status).toBe(200);
+      expect((await json(res)).accepted).toEqual(['new']);
       const p = await pull(r.token);
-      expect(p.items.map((i: { id: string }) => i.id)).toEqual(['kept']);
+      expect(p.items.map((i: { id: string }) => i.id)).toEqual(['kept', 'new']);
     } finally {
       s.clock.set(start);
     }

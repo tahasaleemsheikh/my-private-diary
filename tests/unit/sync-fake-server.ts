@@ -14,7 +14,8 @@ interface FakeUser {
   keyBundle: KeyBundle;
   recovery: KeyBundle;
   recoveryAuth: string;
-  syncEnabled: boolean;
+  /** When true, photo uploads fail with 413 too_large (cloud storage full). */
+  storageFull: boolean;
   createdAt: number;
   items: Map<string, SyncItemOut>;
   blobs: Map<string, { mime: string; bytes: Uint8Array<ArrayBuffer> }>;
@@ -61,10 +62,6 @@ export class FakeServer {
       id: u.id,
       email: u.email,
       createdAt: u.createdAt,
-      plan: u.syncEnabled ? 'trial' : 'free',
-      trialEndsAt: u.syncEnabled ? Date.now() + 14 * 86_400_000 : null,
-      premiumUntil: null,
-      syncEnabled: u.syncEnabled,
       storageUsed: used,
       storageLimit: 1024 * 1024 * 1024,
     };
@@ -109,7 +106,7 @@ export class FakeServer {
         keyBundle: b.keyBundle,
         recovery,
         recoveryAuth,
-        syncEnabled: true,
+        storageFull: false,
         createdAt: Date.now(),
         items: new Map(),
         blobs: new Map(),
@@ -135,9 +132,6 @@ export class FakeServer {
       u.keyBundle = b.keyBundle;
       for (const [t, s] of this.sessions) if (s.userId === u.id) this.sessions.delete(t);
       return json(200, this.newSession(u, b.deviceName));
-    }
-    if (method === 'GET' && path === '/billing/plans') {
-      return json(200, { plans: [{ id: 'monthly', name: 'Monthly', price: '$2.99 / month', days: 31 }], checkoutUrl: null, trialDays: 14 });
     }
 
     // ---- signed in
@@ -189,7 +183,6 @@ export class FakeServer {
       return json(200, { items, cursor: items.length ? items[items.length - 1].seq : since, more: all.length > limit });
     }
     if (method === 'POST' && path === '/sync/push') {
-      if (!me.syncEnabled) return fail(402, 'payment_required');
       const accepted: string[] = [];
       const conflicts: SyncItemOut[] = [];
       for (const it of body().items as SyncItem[]) {
@@ -209,7 +202,7 @@ export class FakeServer {
     if (blobMatch) {
       const id = decodeURIComponent(blobMatch[1]);
       if (method === 'PUT') {
-        if (!me.syncEnabled) return fail(402, 'payment_required');
+        if (me.storageFull) return fail(413, 'too_large');
         me.blobs.set(id, { mime: headers['x-blob-mime'] ?? 'application/octet-stream', bytes: new Uint8Array(init.body as Uint8Array) });
         return empty();
       }
@@ -222,11 +215,6 @@ export class FakeServer {
         me.blobs.delete(id);
         return empty();
       }
-    }
-    if (method === 'POST' && path === '/billing/redeem') {
-      if (body().code !== 'GOOD-CODE') return fail(404, 'not_found');
-      me.syncEnabled = true;
-      return json(200, { user: this.info(me) });
     }
     return fail(404, 'not_found');
   }

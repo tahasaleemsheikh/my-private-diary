@@ -21,10 +21,6 @@ export interface Config {
   /** Used to derive fake login parameters for unknown emails. Keep it secret and stable. */
   serverSecret: string;
   allowedOrigins: string[];
-  trialDays: number;
-  checkoutUrl: string | null;
-  priceMonthly: string;
-  priceYearly: string;
   /** Admin API is disabled when null. */
   adminToken: string | null;
   vapid: { publicKey: string; privateKey: string; subject: string } | null;
@@ -65,10 +61,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       .split(',')
       .map((s) => s.trim().replace(/\/$/, ''))
       .filter(Boolean),
-    trialDays: int(env.TRIAL_DAYS, 14),
-    checkoutUrl: env.CHECKOUT_URL || null,
-    priceMonthly: env.PRICE_MONTHLY || '$2.99 / month',
-    priceYearly: env.PRICE_YEARLY || '$19.99 / year',
     adminToken: env.ADMIN_TOKEN || null,
     vapid: vapidOk
       ? {

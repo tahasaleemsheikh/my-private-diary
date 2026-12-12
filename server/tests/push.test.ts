@@ -112,8 +112,8 @@ describe('reminder scheduler', () => {
     }
   });
 
-  it('skips users whose trial or Premium has ended', async () => {
-    const srv = await createTestServer({ start: KARACHI_9AM - 20 * 86_400_000 });
+  it('reminds every account that turned them on, however old it is', async () => {
+    const srv = await createTestServer({ start: KARACHI_9AM - 400 * 86_400_000 });
     try {
       const a = await register(srv);
       await call(srv, 'POST', '/push/subscribe', {
@@ -121,7 +121,8 @@ describe('reminder scheduler', () => {
         body: { subscription: sub(9), reminder: { time: '09:00', timezone: 'Asia/Karachi', days: [4] } },
       });
       const rec = recorder();
-      expect((await runReminders(srv.db, KARACHI_9AM, rec.send)).sent).toBe(0);
+      expect((await runReminders(srv.db, KARACHI_9AM, rec.send)).sent).toBe(1);
+      expect(rec.sent).toEqual([sub(9).endpoint]);
     } finally {
       await srv.close();
     }

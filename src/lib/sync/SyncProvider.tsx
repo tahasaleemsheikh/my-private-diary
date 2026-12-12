@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { PlansRes, SessionInfo, UserInfo } from '../../../shared/api';
+import type { SessionInfo, UserInfo } from '../../../shared/api';
 import { CHANGED_EVENT, useDiary } from '../store';
 import { ApiError, SyncApi, errorMessage, isApiError } from './api';
 import {
@@ -13,7 +13,7 @@ import {
 import { SyncEngine, type SyncResult } from './engine';
 import { clearSession, loadSession, saveSession, type SyncSession } from './session';
 
-export type SyncStatus = 'signed-out' | 'idle' | 'syncing' | 'offline' | 'error' | 'needs-premium';
+export type SyncStatus = 'signed-out' | 'idle' | 'syncing' | 'offline' | 'error';
 
 export interface SyncContextValue {
   status: SyncStatus;
@@ -28,7 +28,7 @@ export interface SyncContextValue {
   /** True while the diary is unlocked and the session has been read. */
   ready: boolean;
 
-  /** Client without a token (public endpoints such as plans). */
+  /** Client without a token (public endpoints such as the push key). */
   publicApi: SyncApi;
   /** Client with this device's token, or null when signed out. */
   authedApi: SyncApi | null;
@@ -46,8 +46,6 @@ export interface SyncContextValue {
   resetRecoveryKey(password: string): Promise<string>;
   listSessions(): Promise<SessionInfo[]>;
   revokeSession(id: string): Promise<void>;
-  redeem(code: string): Promise<UserInfo>;
-  plans(): Promise<PlansRes>;
 }
 
 const Ctx = createContext<SyncContextValue | null>(null);
@@ -94,7 +92,7 @@ export function SyncProvider({ children, api: apiProp }: { children: ReactNode; 
     void loadSession(vault).then((s) => {
       if (!alive) return;
       setSession(s);
-      setStatus(s ? (s.user && !s.user.syncEnabled ? 'needs-premium' : 'idle') : 'signed-out');
+      setStatus(s ? 'idle' : 'signed-out');
       setReady(true);
     });
     return () => {
@@ -130,8 +128,7 @@ export function SyncProvider({ children, api: apiProp }: { children: ReactNode; 
       setSession(res.session);
       setBlobError(res.blobError);
       setError(null);
-      const premiumOff = res.needsPremium || (res.session.user ? !res.session.user.syncEnabled : false);
-      setStatus(premiumOff ? 'needs-premium' : 'idle');
+      setStatus('idle');
       if (res.changed > 0) await reloadRef.current();
       return res;
     } catch (e) {
@@ -149,7 +146,7 @@ export function SyncProvider({ children, api: apiProp }: { children: ReactNode; 
       const next = { ...latest, user };
       await saveSession(vault, next);
       setSession(next);
-      setStatus((st) => (st === 'syncing' ? st : user.syncEnabled ? 'idle' : 'needs-premium'));
+      setStatus((st) => (st === 'syncing' ? st : 'idle'));
       return user;
     } catch (e) {
       await handleError(e);
@@ -274,23 +271,6 @@ export function SyncProvider({ children, api: apiProp }: { children: ReactNode; 
       async revokeSession(id) {
         if (!authedApi) throw new ApiError('Not signed in', 'unauthorized', 401);
         await authedApi.revokeSession(id);
-      },
-
-      async redeem(code) {
-        if (!authedApi) throw new ApiError('Not signed in', 'unauthorized', 401);
-        const { user } = await authedApi.redeem(code.trim());
-        const v = requireVault();
-        const latest = (await loadSession(v)) ?? sessionRef.current!;
-        const next = { ...latest, user };
-        await saveSession(v, next);
-        setSession(next);
-        setStatus(user.syncEnabled ? 'idle' : 'needs-premium');
-        void syncNow();
-        return user;
-      },
-
-      plans() {
-        return publicApi.plans();
       },
     }),
     [status, session, error, blobError, ready, publicApi, authedApi, syncNow, refreshUser, requireVault],

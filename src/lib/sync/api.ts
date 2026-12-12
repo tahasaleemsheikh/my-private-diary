@@ -7,7 +7,6 @@ import type {
   ErrorCode,
   LoginReq,
   MeRes,
-  PlansRes,
   PreloginRes,
   PullRes,
   PushKeyRes,
@@ -49,7 +48,6 @@ export const DEFAULT_API_BASE: string = (env?.VITE_API_URL || '/api/v1').replace
 const STATUS_CODES: Record<number, ErrorCode> = {
   400: 'bad_request',
   401: 'unauthorized',
-  402: 'payment_required',
   403: 'forbidden',
   404: 'not_found',
   409: 'email_taken',
@@ -65,7 +63,6 @@ const FRIENDLY: Record<ApiErrorCode, string> = {
   email_taken: 'An account with this email already exists. Sign in instead.',
   forbidden: 'Not allowed.',
   not_found: 'Not found.',
-  payment_required: 'Sync needs Premium. Your data is safe on this device.',
   too_large: 'That is too large to upload (or your storage is full).',
   rate_limited: 'Too many attempts. Please wait a minute and try again.',
   server_error: 'The sync server had a problem. Please try again later.',
@@ -216,14 +213,6 @@ export class SyncApi {
   }
   deleteBlob(id: string) {
     return this.json<void>('DELETE', '/blobs/' + encodeURIComponent(id));
-  }
-
-  // -- billing --------------------------------------------------------------
-  plans() {
-    return this.json<PlansRes>('GET', '/billing/plans');
-  }
-  redeem(code: string) {
-    return this.json<MeRes>('POST', '/billing/redeem', { code });
   }
 
   // -- push reminders -------------------------------------------------------
