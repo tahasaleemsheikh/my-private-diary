@@ -31,7 +31,7 @@ test('backup, delete everything, restore from the backup file', async ({ page },
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Restore from a backup' }).click();
   await (await chooser).setFiles(file);
-  await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unlock', exact: true })).toBeVisible();
   await unlock(page);
   await go(page, '/journal');
   await expect(page.getByText('Backed up memory')).toBeVisible();

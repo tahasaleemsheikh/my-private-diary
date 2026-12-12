@@ -30,7 +30,8 @@ test('fingerprint unlock opens the diary without the password', async ({ page, c
   // A reload locks the diary; the fingerprint opens it.
   await lockViaReload(page);
   await page.getByRole('button', { name: 'Unlock with fingerprint' }).click();
-  await expect(page.getByRole('button', { name: 'Write entry' })).toBeVisible({ timeout: 20_000 });
+  // Unlocked: it returns to the screen that was open (Settings).
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible({ timeout: 20_000 });
 
   // Turning it off removes the button from the lock screen.
   await go(page, '/settings');

@@ -34,12 +34,12 @@ export async function go(page: Page, path: string) {
 
 export async function unlock(page: Page, password = PASSWORD) {
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Unlock' }).click();
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
 }
 
 export async function lockViaReload(page: Page) {
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unlock', exact: true })).toBeVisible();
 }
 
 /** Reads the raw encrypted bytes stored in IndexedDB as text. */
