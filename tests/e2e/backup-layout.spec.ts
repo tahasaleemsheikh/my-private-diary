@@ -62,7 +62,7 @@ test('every main screen opens without errors', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await setupDiary(page);
-  for (const path of ['/', '/journal', '/journal?view=calendar', '/money', '/recurring', '/notes', '/insights', '/search', '/settings', '/settings/categories', '/settings/journals', '/settings/budgets', '/trash', '/more', '/print', '/entry/new', '/expense/new', '/note/new']) {
+  for (const path of ['/', '/journal', '/journal?view=calendar', '/money', '/recurring', '/notes', '/insights', '/search', '/settings', '/settings/categories', '/settings/journals', '/settings/budgets', '/trash', '/more', '/print', '/entry/new', '/expense/new', '/note/new', '/review', '/day', '/import', '/wallets', '/goals', '/account', '/premium']) {
     await go(page, path);
     await expect(page.locator('main')).toBeVisible();
     await page.waitForTimeout(150);
@@ -73,7 +73,7 @@ test('every main screen opens without errors', async ({ page }) => {
 test('no horizontal scrolling on phone screens', async ({ page }, info) => {
   test.skip(info.project.name !== 'android', 'phone only');
   await setupDiary(page);
-  for (const path of ['/', '/journal', '/money', '/notes', '/insights', '/settings', '/more', '/entry/new', '/expense/new']) {
+  for (const path of ['/', '/journal', '/money', '/notes', '/insights', '/settings', '/more', '/entry/new', '/expense/new', '/review', '/day', '/import', '/account', '/premium']) {
     await go(page, path);
     await page.waitForTimeout(150);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

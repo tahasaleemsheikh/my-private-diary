@@ -289,7 +289,7 @@ function MoodMoneyCard() {
           <ValueBars
             label="Average spent per day, by mood"
             format={(v) => money(v)}
-            items={MOOD_GROUPS.map((g) => ({
+            items={MOOD_GROUPS.filter((g) => mm.groups[g.group].days >= MIN_DAYS).map((g) => ({
               key: g.group,
               text: `${g.label} days`,
               label: (

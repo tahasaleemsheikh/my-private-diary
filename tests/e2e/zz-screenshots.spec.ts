@@ -13,8 +13,8 @@ async function addEntry(page: import('@playwright/test').Page, title: string, bo
   await page.getByRole('button', { name: 'Back' }).click();
 }
 
-async function addExpense(page: import('@playwright/test').Page, amount: string, category: string, note: string, income = false) {
-  await go(page, '/expense/new');
+async function addExpense(page: import('@playwright/test').Page, amount: string, category: string, note: string, income = false, date?: string) {
+  await go(page, '/expense/new' + (date ? `?date=${date}` : ''));
   if (income) await page.getByRole('radio', { name: 'Income' }).click();
   await page.getByLabel('Amount').fill(amount);
   await page.getByRole('button', { name: category }).click();
@@ -45,6 +45,14 @@ test('screenshots', async ({ page }, info) => {
   await addExpense(page, '4500', 'Bills & Utilities', 'Electricity bill');
   await addExpense(page, '2000', 'Mobile & Internet', 'Internet package');
 
+  // A few weeks of moods and spending, so Mood & money has enough to say.
+  for (let i = 0; i < 6; i++) {
+    await addEntry(page, 'Rough day ' + (i + 1), 'Tired and stressed.', 'Bad', daysAgo(6 + i * 2));
+    await addExpense(page, String(2600 + i * 150), 'Food & Dining', 'Food delivery', false, daysAgo(6 + i * 2));
+    await addEntry(page, 'Good day ' + (i + 1), 'Calm and productive.', 'Great', daysAgo(7 + i * 2));
+    await addExpense(page, String(700 + i * 50), 'Groceries', 'Fruit and milk', false, daysAgo(7 + i * 2));
+  }
+
   await go(page, '/note/new');
   await page.getByLabel('Title').fill('Shopping list');
   await page.getByRole('button', { name: 'Checklist' }).click();
@@ -66,6 +74,11 @@ test('screenshots', async ({ page }, info) => {
     ['09-insights', '/insights'],
     ['10-settings', '/settings'],
     ['11-more', '/more'],
+    ['15-review', '/review'],
+    ['16-day', '/day'],
+    ['17-import', '/import'],
+    ['18-account', '/account'],
+    ['19-premium', '/premium'],
   ] as const) {
     await go(page, path);
     await page.waitForTimeout(400);
