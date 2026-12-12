@@ -1,0 +1,76 @@
+/* ==========================================================================
+   Home dashboard
+   ========================================================================== */
+.home { display: flex; flex-direction: column; gap: 14px; }
+
+.home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.quick {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 92px; padding: 12px 6px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-weight: 600; font-size: 14px; box-shadow: var(--shadow-sm);
+  transition: border-color 0.12s, transform 0.08s;
+}
+.quick:hover { border-color: var(--border-strong); }
+.quick:active { transform: scale(0.97); }
+.quick-icon {
+  width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+  background: var(--accent-weak); color: var(--accent);
+}
+
+.home-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) {
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-grid .span-2 { grid-column: span 2; }
+}
+.card-title { font-size: 17px; margin-bottom: 4px; }
+
+/* Welcome */
+.welcome-card { background: linear-gradient(160deg, var(--accent-weak), var(--surface) 70%); }
+.welcome-card h2 { font-size: 20px; margin-bottom: 6px; }
+.welcome-tips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.welcome-tips li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.welcome-tips li > svg { color: var(--accent); flex-shrink: 0; }
+
+/* Streak */
+.streak-num { font-size: 22px; font-weight: 700; }
+.week-strip { display: flex; justify-content: space-between; gap: 4px; margin-top: 14px; }
+.week-day {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--text-3); flex: 1;
+}
+.week-day.is-today { color: var(--accent); }
+.week-dot { width: 28px; height: 28px; border-radius: 50%; background: var(--mood-empty); display: block; }
+.week-day.is-today .week-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.week-dot.done { background: var(--text-3); }
+.week-dot[data-mood='1'] { background: var(--mood-1); }
+.week-dot[data-mood='2'] { background: var(--mood-2); }
+.week-dot[data-mood='3'] { background: var(--mood-3); }
+.week-dot[data-mood='4'] { background: var(--mood-4); }
+.week-dot[data-mood='5'] { background: var(--mood-5); }
+
+/* Money */
+.money-hero { font-size: 30px; font-weight: 700; line-height: 1.2; margin: 2px 0 6px; overflow-wrap: anywhere; }
+.money-sub { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--text-2); }
+.money-sub strong { color: var(--text); font-weight: 650; }
+.money-sub strong.good { color: var(--good-text); }
+.budget { margin-top: 14px; }
+.budget-line { display: flex; justify-content: space-between; font-size: 13.5px; margin-top: 8px; color: var(--text-2); }
+.over-label { display: inline-flex; align-items: center; gap: 5px; color: var(--danger); font-weight: 650; }
+.warn-label { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-weight: 600; }
+.warn-label svg { color: #b97f00; }
+:root[data-theme='dark'] .warn-label svg { color: var(--warning); }
+
+/* Pinned notes */
+.note-minis { display: flex; flex-direction: column; gap: 8px; }
+.note-mini {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--border); color: inherit; text-decoration: none; min-height: 48px;
+}
+.note-mini:hover { border-color: var(--border-strong); }
+.note-mini-title {
+  display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.note-mini-title svg { color: var(--text-3); flex-shrink: 0; }
+.note-mini-preview { font-size: 13.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
