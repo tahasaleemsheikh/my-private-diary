@@ -24,11 +24,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm ci
+        working-directory: server
       - run: npm run typecheck
+      - run: npm run typecheck
+        working-directory: server
+      - run: npm test
+        working-directory: server
       - run: npm test
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Public URL of your sync server, e.g. https://diary-api.onrender.com/api/v1
+          # (set it under Settings → Secrets and variables → Actions → Variables).
+          VITE_API_URL: ${{ vars.API_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

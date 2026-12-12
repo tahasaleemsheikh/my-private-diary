@@ -13,12 +13,29 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // The sync server, with a fresh in-memory database for every test run.
+      command: 'node server/src/index.ts',
+      url: 'http://localhost:8787/api/v1/health',
+      env: {
+        PORT: '8787',
+        DATA_DIR: ':memory:',
+        SERVER_SECRET: 'e2e-secret-not-for-production',
+        ADMIN_TOKEN: 'e2e-admin',
+        ALLOWED_ORIGINS: 'http://localhost:4173',
+      },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      // The built app; /api is forwarded to the sync server (see vite.config.ts).
+      command: 'npx vite preview --port 4173 --strictPort',
+      url: 'http://localhost:4173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'android', use: { ...devices['Pixel 7'] } },

@@ -12,8 +12,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:all": "npm run typecheck && npm run test && npm run build && npm run test:e2e",
-    "icons": "node scripts/make-icons.mjs"
+    "test:all": "npm run typecheck && npm test && npm run server:test && npm run build && npm run test:e2e",
+    "icons": "node scripts/make-icons.mjs",
+    "server": "npm --prefix server run dev",
+    "server:test": "npm --prefix server test"
   },
   "dependencies": {
     "idb": "^8.0.4",
